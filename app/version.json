@@ -1,5 +1,5 @@
 {
-  "version": "2.5.0",
+  "version": "2.5.1",
   "updateRepo": "JemIsaac/Tool-Kit",
-  "notes": "Toolkit now updates itself from GitHub."
+  "notes": "Simpler install: open the zip and double-click Install Toolkit."
 }
