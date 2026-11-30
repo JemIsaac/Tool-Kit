@@ -131,7 +131,7 @@ class MainWindow(QMainWindow):
         self.settings_btn = icon_button("settings", "Settings", "Where files are saved, quality, logins for "
                                         "Instagram/Facebook, graphics-card speed-up, and updating the download "
                                         "engine.")
-        self.settings_btn.clicked.connect(self.open_settings)
+        self.settings_btn.clicked.connect(lambda: self.open_settings())
         head.addWidget(self.settings_btn)
         root.addLayout(head)
 
@@ -697,25 +697,30 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "upd_pool"):
             self.upd_pool = make_pool(1)          # a big download - keep it out of the other pools
         self._upd_downloading = True
+        self._upd_frac = -1.0                     # read by Settings › Updates to show progress
+        self._upd_error = ""
 
         def done(_path):
             self._upd_downloading = False
             self._upd_job = None
             self._update_ready(updater.pending())
 
-        def failed(_msg):
+        def failed(msg):
             self._upd_downloading = False
             self._upd_job = None
+            self._upd_error = msg or ""
 
-        self._upd_job = submit(self.upd_pool, lambda tok: updater.download(m, token=tok), on_done=done,
-                               on_error=failed, on_cancel=lambda: failed(""), parent=self)
+        self._upd_job = submit(self.upd_pool,
+                               lambda prog, tok: updater.download(m, lambda label, f: prog(f, label), tok),
+                               on_progress=lambda f, _t: setattr(self, "_upd_frac", f),
+                               on_done=done, on_error=failed, on_cancel=lambda: failed(""), parent=self)
 
     def _update_ready(self, p) -> None:
         if not p or getattr(self, "_upd_told", "") == p["version"]:
             return
         self._upd_told = p["version"]
         self.toast.show_message(f"{APP_NAME} {p['version']} is ready. It installs when you close {APP_NAME}.",
-                                "Restart now", self.restart_to_update, ms=12000)
+                                "Restart and update", self.restart_to_update, ms=12000)
 
     def restart_to_update(self) -> None:
         """Close now, install the downloaded update and open Toolkit again."""
@@ -1371,8 +1376,8 @@ class MainWindow(QMainWindow):
             self.folder_btn.setText("  ›  ".join(parts))
             self.folder_btn.setToolTip(str(d))
 
-    def open_settings(self) -> None:
-        dlg = SettingsDialog(self)
+    def open_settings(self, page: str = "") -> None:
+        dlg = SettingsDialog(self, page)
         self.help.attach(dlg)
         if dlg.exec():
             self._refresh_save_label()

@@ -23,7 +23,7 @@ A free set of media tools for AV work in schools, churches and events. They open
 
 - It installs just for you, so it doesn't need admin rights.
 - From then on, start it from the **desktop shortcut** or the **Start menu**.
-- **Updates are automatic.** Toolkit checks GitHub when it opens (and every few hours). A new version downloads in the background and installs when you close Toolkit. Click **Restart now** on the message to install it straight away. You can turn this off in **Settings › Updates**.
+- **Updates are automatic.** Toolkit checks GitHub when it opens (and every few hours). A new version downloads in the background and installs when you close Toolkit. Click **Restart and update** on the message, or in **Settings › Updates**, to install it straight away. You can turn this off in **Settings › Updates**.
 - **To uninstall:** Windows Settings > Apps > Installed apps > Toolkit > Uninstall. Your settings and history are kept in case you reinstall.
 - It also removes the older "AV Toolkit" and "Media Downloader" installs and shortcuts.
 
@@ -68,7 +68,7 @@ The wide tile at the top of the home page. Laid out like DaVinci Resolve, kept s
 - **Deliver (Shift+8):** render presets (YouTube, Vimeo, assembly, Teams, website, email, H.265, master MOV, WAV), full settings (codec, resolution, frame rate, quality or file size, In/Out range, sound options), and a Render Queue: add several jobs, then *Render All*.
 
 ## Interface size
-Settings › Quality › **Interface size** makes the whole app smaller or larger (default 90%). It applies the next time the Toolkit opens.
+Settings › General › **Interface size** makes the whole app smaller or larger (default 90%). It applies the next time the Toolkit opens.
 
 ## Working with finished files (in every tool)
 - **Redo:** change the settings, then click **Redo** on a finished file to make it again. The new file replaces the old one and keeps its name. **Redo all** in the footer does every finished file, or only the selected ones. If a redo fails or you cancel it, the old file is kept.
@@ -110,17 +110,18 @@ If you drop files onto the home screen, Toolkit asks what you'd like to do with 
 - The Compressor's "Email" preset guarantees the size limit. If the graphics card overshoots, it re-does the file with an exact two-pass encode.
 - Fast split cuts without re-encoding. It's instant, but the cuts land on the nearest keyframe.
 
-## Settings (⚙)
-- **Save folder**, or have the app ask each time.
-- **Quality:** video quality, MP3 bitrate, WAV sample rate, and the graphics-card option.
-- **Logins from:** Instagram and Facebook need you to be logged in. Firefox is the most reliable choice.
-- **Use Windows certificates:** keep this on behind a school or work web filter.
-- **Update download engine:** if a site stops working, click this. The app also checks for updates automatically.
-- **Updates:** turn automatic updates on or off, or click **Check now**.
+## Settings (⚙, Ctrl+,)
+Settings has a page for each area down the left, and a **search box** above them: type a word like "folder", "gpu" or "update" to see just the matching settings.
+- **General:** where files are saved (or ask each time), opening the folder when done, interface size.
+- **Downloads:** default format, starting straight away, downloads at once, evening out the volume.
+- **Quality:** video quality and speed, the graphics-card option, MP3 bitrate, WAV sample rate.
+- **Logins & network:** Instagram and Facebook need you to be logged in (Firefox is the most reliable choice). Keep **Use Windows certificates** on behind a school or work web filter.
+- **Tools & storage:** update yt-dlp and ffmpeg if a site stops working, repair the tools, clear cached downloads.
+- **Updates:** checks GitHub when you open it. If there's a new version, click **Update now**: it downloads with a progress bar, then click **Restart and update** to install it straight away. You can also turn automatic updates off here.
 
 ## Troubleshooting
-- **A website stopped working:** Settings › Update download engine.
-- **Instagram says "unable to get local issuer certificate":** a web filter on your network is checking the connection. Make sure **Settings › Use Windows certificates** is on, then restart the toolkit, which adds the filter's certificate to yt-dlp. If it still fails, ask IT to exempt instagram.com from SSL inspection.
+- **A website stopped working:** Settings › Tools & storage › Update.
+- **Instagram says "unable to get local issuer certificate":** a web filter on your network is checking the connection. Make sure **Settings › Logins & network › Use Windows certificates** is on, then restart the toolkit, which adds the filter's certificate to yt-dlp. If it still fails, ask IT to exempt instagram.com from SSL inspection.
 - **Screen Recorder shows no microphone:** check Windows Settings › Privacy › Microphone. To record the PC's own sound, enable "Stereo Mix" in Windows Sound settings.
 - **Window recording is blank:** the window must be open and not minimised. Some apps (for example, protected video players) block capture.
 - **Background Remover says "The AI isn't in this copy":** this copy was built without the model (only possible with `Install Toolkit.bat`). See *Background Remover privacy* above. Until then, use **Cut out with › Windows Paint**.
@@ -137,7 +138,7 @@ If you drop files onto the home screen, Toolkit asks what you'd like to do with 
 ## Background Remover privacy
 - The AI (ISNet, an open-source model from the rembg project) is built into the app when it's built. Toolkit never downloads it or anything else for this tool.
 - It runs on the computer's own processor with ONNX Runtime. Telemetry is switched off, and nothing connects to the internet. It works with the network unplugged.
-- Photos never leave the PC. The only things kept are the finished files you save and a small cut-out outline for each photo. The outlines are kept in `%LOCALAPPDATA%\Toolkit\cache\masks` so changing the background is instant, and are deleted after a week or with **Settings › Clear cache**.
+- Photos never leave the PC. The only things kept are the finished files you save and a small cut-out outline for each photo. The outlines are kept in `%LOCALAPPDATA%\Toolkit\cache\masks` so changing the background is instant, and are deleted after a week or with **Settings › Tools & storage › Clear**.
 - The build gets the model once and checks its SHA-256 fingerprint before using it. If that download is blocked, put `isnet-general-use.onnx` in a `models` folder inside `app` and run `Install Toolkit.bat` again.
 
 ## Copyright
