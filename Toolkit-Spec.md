@@ -33,7 +33,7 @@ Toolkit\
 
 ## Versions, releases and updates
 - The version is `version` in `app/version.json` (e.g. `2.5.0`). Raise it to release.
-- Pushing a higher version to `main` runs the **Release** GitHub Action. It builds on Windows (PyInstaller + Inno Setup, with the AI model), runs `tools/make-release.py`, and publishes release `v<version>` with `Toolkit-<version>.zip` (holding the installer) and `latest.json`.
+- Pushing a higher version to `main` runs the **Release** GitHub Action. It builds on Windows (PyInstaller + Inno Setup, with the AI model), runs `tools/make-release.py`, and publishes release `v<version>` with `Toolkit-<version>.zip` (`Install Toolkit.exe`, the user guide and the licence, with no folder around them) and `latest.json`.
 - `latest.json`: `{"version", "zip", "sha256", "notes"}`. `notes` comes from `app/version.json`.
 - The app (`toolkit/updater.py`) reads `https://github.com/<updateRepo>/releases/latest/download/latest.json` at start-up and every 4 hours. A newer zip downloads in the background to `%LOCALAPPDATA%\Toolkit\cache\update`, is checked against the SHA-256, and its installer runs silently when Toolkit closes (or straight away with **Restart now**).
 

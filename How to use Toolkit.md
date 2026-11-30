@@ -19,7 +19,7 @@ A free set of media tools for AV work in schools, churches and events. They open
 
 ## Installing
 1. Go to the **[latest release](https://github.com/JemIsaac/Tool-Kit/releases/latest)** and download `Toolkit-<version>.zip`.
-2. Open the zip and double-click **Toolkit-Setup-<version>.exe**. If Windows shows "Windows protected your PC", click **More info > Run anyway**.
+2. Open it and double-click **Install Toolkit**. If Windows shows "Windows protected your PC", click **More info > Run anyway**.
 
 - It installs just for you, so it doesn't need admin rights.
 - From then on, start it from the **desktop shortcut** or the **Start menu**.

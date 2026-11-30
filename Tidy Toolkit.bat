@@ -9,7 +9,7 @@ echo     Toolkit  -  tidy up
 echo   ==============================================
 echo.
 echo   This removes files Toolkit no longer uses:
-echo     - the old team update settings and publish script
+echo     - the old shared-folder update settings and publish script
 echo     - old screenshots and an old built-in backdrop
 echo     - Python cache folders and old install logs
 echo     - old installers left in Toolkit's build folder

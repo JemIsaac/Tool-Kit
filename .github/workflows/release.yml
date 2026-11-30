@@ -1,6 +1,7 @@
 # Publishes release v<version> whenever "version" in app/version.json goes up on main.
 # Builds Toolkit with PyInstaller, makes the installer with Inno Setup, then runs tools/make-release.py
-# for Toolkit-<version>.zip + latest.json, which every installed copy reads to update itself.
+# for Toolkit-<version>.zip ("Install Toolkit.exe", the guide and the licence) + latest.json, which every
+# installed copy reads to update itself.
 name: Release
 
 on:
@@ -109,5 +110,5 @@ jobs:
           $v = "${{ steps.v.outputs.version }}"
           $notes = (Get-Content app/version.json -Raw | ConvertFrom-Json).notes
           if (-not $notes) { $notes = "Toolkit $v" }
-          $body = "$notes`n`n**To install:** download ``Toolkit-$v.zip`` below, open it and double-click ``Toolkit-Setup-$v.exe``. Toolkit then keeps itself up to date."
+          $body = "$notes`n`n**To install:** download ``Toolkit-$v.zip`` below, open it and double-click **Install Toolkit**. Toolkit then keeps itself up to date."
           gh release create "v$v" "dist/Toolkit-$v.zip" "dist/latest.json" --repo "${{ github.repository }}" --title "Toolkit $v" --notes $body --latest

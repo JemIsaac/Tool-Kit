@@ -1,7 +1,7 @@
 """Updates from GitHub.
 
-Every release on GitHub has two files: Toolkit-<version>.zip (holding Toolkit-Setup-<version>.exe) and
-latest.json. The app reads latest.json from the newest release:
+Every release on GitHub has two files: Toolkit-<version>.zip (holding "Install Toolkit.exe")
+and latest.json. The app reads latest.json from the newest release:
 
     https://github.com/<UPDATE_REPO>/releases/latest/download/latest.json
     {"version": "2.5.0", "zip": "Toolkit-2.5.0.zip", "sha256": "…", "notes": "…"}
@@ -91,10 +91,11 @@ def download(m: dict, progress=lambda *_: None, token=None) -> Path:
     zpath = d / zip_name
     zpath.write_bytes(data)
     with zipfile.ZipFile(zpath) as z:
-        exes = [n for n in z.namelist() if n.lower().endswith(".exe") and "setup" in Path(n).name.lower()]
+        exes = [n for n in z.namelist() if n.lower().endswith(".exe")
+                and any(w in Path(n).name.lower() for w in ("install", "setup"))]
         if not exes:
             raise ToolError("The update zip doesn't contain an installer.")
-        installer = d / Path(exes[0]).name
+        installer = d / f"Toolkit-Setup-{m['version']}.exe"
         installer.write_bytes(z.read(exes[0]))
     zpath.unlink(missing_ok=True)
     (d / "pending.json").write_text(json.dumps({"version": m["version"], "installer": installer.name,

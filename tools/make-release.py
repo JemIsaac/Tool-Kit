@@ -1,8 +1,11 @@
 """Builds the GitHub release files for Toolkit: dist/Toolkit-<version>.zip and dist/latest.json.
 
+The zip holds "Install Toolkit.exe" (the installer), "How to use Toolkit.md" and the LICENSE, with no folder
+around them. People open it and double-click Install Toolkit.
+
     python tools/make-release.py <path to Toolkit-Setup-<version>.exe>
 
-The zip holds the installer. latest.json holds the version, the zip's name and its SHA-256, plus the
+latest.json holds the version, the zip's name and its SHA-256, plus the
 "notes" from app/version.json. Every installed copy reads latest.json from the newest release, downloads
 the zip, checks the SHA-256 and runs the installer when Toolkit closes.
 
@@ -33,9 +36,12 @@ def main() -> int:
     zip_name = f"Toolkit-{version}.zip"
     zip_path = dist / zip_name
     zip_path.unlink(missing_ok=True)
-    # the installer is already compressed, so the zip just stores it
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as z:
-        z.write(installer, f"Toolkit-Setup-{version}.exe")
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        # the installer is already compressed, so it's just stored
+        z.write(installer, "Install Toolkit.exe", compress_type=zipfile.ZIP_STORED)
+        for name in ("How to use Toolkit.md", "LICENSE"):
+            if (ROOT / name).is_file():
+                z.write(ROOT / name, name)
 
     sha = hashlib.sha256()
     with open(zip_path, "rb") as f:

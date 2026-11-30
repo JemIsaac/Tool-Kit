@@ -24,7 +24,7 @@ It's free and always will be.
 ## Install
 
 1. Go to **[Releases](../../releases/latest)** and download `Toolkit-<version>.zip`.
-2. Open the zip and double-click **`Toolkit-Setup-<version>.exe`**.
+2. Open it and double-click **`Install Toolkit`**.
 
 It installs just for you, so it doesn't need admin rights. After that, Toolkit updates itself: new versions download in the background and install when you close it.
 
