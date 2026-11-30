@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPixmap
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox,
                                QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -41,7 +41,7 @@ class ProjectCard(QFrame):
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedWidth(CARD_W)
         self.setStyleSheet("QFrame#pcard { background: #1a1d23; border: 1px solid #23272f; border-radius: 12px; }"
-                           "QFrame#pcard:hover { border-color: #e879f9; }")
+                           "QFrame#pcard:hover { border-color: #3a404b; }")
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 8, 8, 10)
         lay.setSpacing(6)
@@ -88,7 +88,7 @@ class NewCard(QFrame):
         lay = QVBoxLayout(self)
         lay.addStretch(1)
         ic = QLabel()
-        ic.setPixmap(icons.pixmap("plus", "#e879f9", 30))
+        ic.setPixmap(icons.pixmap("plus", "#c9ced8", 30))
         ic.setAlignment(Qt.AlignCenter)
         lay.addWidget(ic)
         t = QLabel("New project")
@@ -187,9 +187,3 @@ class ProjectBrowser(QWidget):
             self.reload()
 
 
-def placeholder_thumb(size: QSize) -> QPixmap:
-    pm = QPixmap(size)
-    pm.fill(QColor("#0d0f12"))
-    p = QPainter(pm)
-    p.end()
-    return pm

@@ -5,12 +5,12 @@ import io
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QColorDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
                                QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
-from ... import engine, fileops, qrcodes
+from ... import fileops, qrcodes
 from ...mediaops import out_path, work_dir
 from ...proc import ToolError
 from ...settings import settings
@@ -18,7 +18,6 @@ from .. import icons
 from ..widgets import FlowLayout
 from ..helpmode import set_help
 from ..jobtool import DragMixin, file_menu, folder_link
-from ..theme import MUTED
 from ..widgets import Segmented
 from .common import combo, label
 

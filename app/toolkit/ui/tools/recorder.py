@@ -7,8 +7,8 @@ from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QPixmap
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QToolButton,
+                               QVBoxLayout, QWidget)
 
 from ... import engine, polish, recorder
 from ...mediaops import hw_encoder, work_dir
@@ -20,7 +20,7 @@ from ..helpmode import set_help
 from ..jobtool import Job, JobCard, folder_link, replace_output
 from ..theme import DANGER, MUTED
 from ..widgets import Segmented
-from .common import check, combo, label, pair, row
+from .common import check, combo, pair, row
 
 
 class StopPill(QWidget):

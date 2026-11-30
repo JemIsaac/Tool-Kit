@@ -11,11 +11,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QIcon, QKeySequence, QPixmap, QShortcut
-from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+                               QMessageBox, QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout,
+                               QWidget)
 
-from .. import APP_NAME, __version__, engine, fileops, tools
+from .. import APP_NAME, engine, fileops, tools
 from ..history import History
 from ..models import QueueItem, site_name
 from ..paths import IS_WIN, cache_dir, resource

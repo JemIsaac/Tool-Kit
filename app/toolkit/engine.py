@@ -89,10 +89,6 @@ def human_size(n: float) -> str:
     return f"{n:.1f} GB"
 
 
-def is_url(text: str) -> bool:
-    return bool(re.match(r"^(https?://|www\.)\S+$", text.strip(), re.I))
-
-
 def extract_urls(text: str) -> list[str]:
     urls = re.findall(r"(https?://[^\s<>\"']+|www\.[^\s<>\"']+)", text or "")
     seen, out = set(), []

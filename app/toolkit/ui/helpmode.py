@@ -6,7 +6,7 @@ from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPaint
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QPushButton, QTextBrowser,
                                QVBoxLayout, QWidget)
 
-from .theme import ACCENT, BORDER, MUTED, SURFACE_2, TEXT, TRIM_YELLOW
+from .theme import BORDER, MUTED, SURFACE_2, TEXT, TRIM_YELLOW
 
 
 def set_help(widget: QWidget, title: str, body: str = "") -> QWidget:

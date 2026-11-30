@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 from functools import lru_cache
-from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
@@ -398,8 +397,3 @@ def icon(name: str, color: str = "#e8eaee", size: int = 18) -> QIcon:
     return ic
 
 
-def write_png(name: str, color: str, size: int, path: Path) -> str:
-    """Save an icon as PNG (used by the stylesheet for combo arrows / checkmarks)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pixmap(name, color, size, 2.0).save(str(path))
-    return path.as_posix()

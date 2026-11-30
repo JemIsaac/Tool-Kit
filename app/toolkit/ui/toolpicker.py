@@ -4,12 +4,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
                                QVBoxLayout)
 
 from . import icons
 from .hub import TOOLS
+from .theme import BORDER, BORDER_STRONG, ICON, SURFACE, SURFACE_2, SURFACE_HOVER
 
 # what each tool would do with the dropped files, by kind of file
 ACTIONS = {
@@ -39,22 +39,21 @@ class ChoiceCard(QFrame):
     def __init__(self, key: str, action: str) -> None:
         super().__init__()
         info = {t[0]: t for t in TOOLS}[key]
-        _k, title, _blurb, icon, colour, _kw = info
+        _k, title, _blurb, icon, _kw = info
         self.key = key
         self.setCursor(Qt.PointingHandCursor)
         self.setObjectName("choice")
-        self.setStyleSheet("QFrame#choice { background: #1a1d23; border: 1px solid #262a32; border-radius: 14px; }"
-                           f"QFrame#choice:hover {{ border-color: {colour}; background: #1d2128; }}")
+        self.setStyleSheet(f"QFrame#choice {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}"
+                           f"QFrame#choice:hover {{ border-color: {BORDER_STRONG}; background: {SURFACE_HOVER}; }}")
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setContentsMargins(16, 12, 16, 12)
         lay.setSpacing(12)
-        c = QColor(colour)
         badge = QLabel()
         badge.setFixedSize(40, 40)
         badge.setAlignment(Qt.AlignCenter)
-        badge.setStyleSheet(f"background: rgba({c.red()},{c.green()},{c.blue()},0.16); border-radius: 11px;")
-        badge.setPixmap(icons.pixmap(icon, colour, 20))
+        badge.setStyleSheet(f"background: {SURFACE_2}; border-radius: 8px;")
+        badge.setPixmap(icons.pixmap(icon, ICON, 20))
         lay.addWidget(badge, 0, Qt.AlignTop)
         v = QVBoxLayout()
         v.setSpacing(2)

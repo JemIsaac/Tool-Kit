@@ -165,7 +165,7 @@ class PhotoPage(QWidget):
         rate.addWidget(self.rej)
         self.stars = QComboBox()
         for v_ in range(6):
-            self.stars.addItem("☆ no stars" if v_ == 0 else "★" * v_, v_)
+            self.stars.addItem("No stars" if v_ == 0 else "★" * v_, v_)
         self.stars.currentIndexChanged.connect(self._stars)
         rate.addWidget(self.stars)
         rate.addStretch(1)

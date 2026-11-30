@@ -2,7 +2,7 @@
 tick the songs you want, and they're downloaded as WAV (or MP3) by the Media Downloader."""
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QSize, Qt, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
                                QLineEdit, QMenu, QPushButton, QStackedWidget, QTableWidget, QTableWidgetItem,
@@ -18,8 +18,8 @@ from ..widgets import Segmented
 
 STATUS = {   # status: (text, colour)
     "searching": ("Finding…", MUTED),
-    "found": ("✓ Found", SUCCESS),
-    "direct": ("✓ Ready", SUCCESS),
+    "found": ("Found", SUCCESS),
+    "direct": ("Ready", SUCCESS),
     "check": ("Check this one", TRIM_YELLOW),
     "weak": ("Probably wrong", TRIM_YELLOW),
     "missing": ("Not found", DANGER),

@@ -153,7 +153,7 @@ class MediaPage(QWidget):
         self.f_notes = QLineEdit()
         self.f_rate = QComboBox()
         for v_ in range(6):
-            self.f_rate.addItem("☆ none" if v_ == 0 else "★" * v_, v_)
+            self.f_rate.addItem("No rating" if v_ == 0 else "★" * v_, v_)
         self.f_col = QComboBox()
         for k, t in (("", "No colour"), ("#ff5a5f", "Red"), ("#ffb547", "Orange"), ("#ffc531", "Yellow"),
                      ("#3ccf8e", "Green"), ("#4c8dff", "Blue"), ("#9b7bff", "Purple")):
@@ -338,7 +338,7 @@ class Strip(QFrame):
         v.setSpacing(5)
         t = QLabel(title)
         t.setAlignment(Qt.AlignCenter)
-        t.setStyleSheet("font-weight: 700;")
+        t.setStyleSheet("font-weight: 600;")
         v.addWidget(t)
         self.w: dict = {}
         if not master:

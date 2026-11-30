@@ -235,7 +235,7 @@ class HistoryTab(QWidget):
         self.count.setText(f"{len(self.rows)} file{'s' if len(self.rows) != 1 else ''}" if self.rows else "")
         self.stack.setCurrentWidget(self.table if self.rows else self.empty)
         if not self.rows and self.search.text().strip():
-            self.empty.setText("No matches.")
+            self.empty.setText("No matches")
         elif not self.rows:
             self.empty.setText("Nothing here yet. Everything you make with the toolkit shows up here.")
         self._sel_changed()

@@ -191,22 +191,6 @@ def media_item(path: str, dur: float = 0.0, bin_id: str = "") -> dict:
             "bin": bin_id}
 
 
-def add_media(p: dict, path: str, bin_id: str = "") -> dict:
-    for m in p["media"]:
-        if m["path"] == str(path):
-            return m
-    kind = mediaops.kind_of(path)
-    dur = 0.0
-    if kind in ("video", "audio"):
-        try:
-            dur = float(probe(path)["duration"] or 0)
-        except Exception:
-            dur = 0.0
-    m = media_item(path, dur, bin_id)
-    p["media"].append(m)
-    return m
-
-
 def new_bin(p: dict, name: str, parent: str = "") -> dict:
     b = {"id": uuid.uuid4().hex[:8], "name": name, "parent": parent}
     p["bins"].append(b)

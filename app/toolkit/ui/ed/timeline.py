@@ -295,9 +295,9 @@ class Timeline(QWidget):
         if self._drop:
             k, t_ = self._drop
             ty, th = tr.get(k, tr["video"])
-            p.fillRect(QRectF(self.t2x(t_) - 2, ty - 2, 4, th + 4), QColor("#e879f9"))
+            p.fillRect(QRectF(self.t2x(t_) - 2, ty - 2, 4, th + 4), QColor(ACCENT))
         if self._snap_line is not None and self._drag:
-            p.setPen(QPen(QColor("#e879f9"), 1, Qt.DashLine))
+            p.setPen(QPen(QColor("#c9ced8"), 1, Qt.DashLine))
             x = self.t2x(self._snap_line)
             p.drawLine(QPointF(x, RULER), QPointF(x, self.height()))
         p.setClipping(False)

@@ -25,7 +25,6 @@ DENO_URL = ("https://github.com/denoland/deno/releases/latest/download/"
             "deno-x86_64-pc-windows-msvc.zip")
 
 REQUIRED = ("yt-dlp", "ffmpeg", "ffprobe")
-OPTIONAL = ("deno",)
 
 
 def tool(name: str) -> str:

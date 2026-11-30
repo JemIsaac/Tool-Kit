@@ -1,8 +1,6 @@
 """Processing behind the toolkit's tools: compress, convert, slideshow, join/split, audio cleanup."""
 from __future__ import annotations
 
-import json
-import math
 import os
 import random
 import re
@@ -13,7 +11,7 @@ from typing import Callable
 
 from . import engine
 from .engine import probe
-from .paths import IS_WIN, cache_dir
+from .paths import cache_dir
 from .proc import CancelToken, Cancelled, ToolError, run_stream
 from .settings import settings
 from .tools import tool
@@ -271,7 +269,6 @@ def compress(src: Path, dst_folder: str, preset: str, size_mb: float | None, max
 
 # ================================================================= convert
 IMAGE_TARGETS = {"jpg": "JPG", "png": "PNG", "webp": "WEBP"}
-MEDIA_TARGETS = {"mp4": "MP4 video", "mp3": "MP3 audio", "wav": "WAV audio", "m4a": "M4A audio"}
 
 _heif_ready = None
 
@@ -472,11 +469,6 @@ def _xfade_chain(n: int, seg: list[float], xf: float, transition: str, labels: l
     return ";".join(parts), cur
 
 
-def slideshow_length(n: int, per: float, xf: float) -> float:
-    """Old simple formula (n equal clips of `per` seconds overlapping by xf). Kept for callers."""
-    return n * per - max(0, n - 1) * xf if n else 0.0
-
-
 def plan_timing(items: list[dict], music_len: float, hold: float, xf: float, fit: bool) -> tuple[float, float]:
     """items: [{'kind': 'photo'|'title'|'video', 'dur': seconds for videos}].
     `hold` = seconds each photo is fully on screen; transitions are extra.
@@ -499,12 +491,6 @@ def _seg_durations(items: list[dict], hold: float, xf: float) -> list[float]:
 def segment_total(items: list[dict], hold: float, xf: float) -> float:
     segs = _seg_durations(items, hold, xf)
     return sum(segs) - max(0, len(segs) - 1) * xf if segs else 0.0
-
-
-def plan_slideshow(n_photos: int, music_len: float, per: float, fit_music: bool, xf: float) -> float:
-    """Compatibility helper: seconds each photo is fully shown."""
-    hold, _ = plan_timing([{"kind": "photo"}] * n_photos, music_len, per, xf, fit_music)
-    return hold
 
 
 def _video_fit(j: int, W: int, H: int, fill: str) -> str:

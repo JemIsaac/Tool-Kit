@@ -351,7 +351,7 @@ class BgRemoverTool(JobTool):
     def _engine_changed(self, *_, init: bool = False) -> None:
         from ... import bgremove as br
         if self.engine.currentData() == "ai" and not br.ai_available():
-            self.privacy.setText("The AI isn't in this copy of Toolkit. Run 'Install Toolkit' again, or use Windows Paint.")
+            self.privacy.setText("The AI isn't in this copy of Toolkit. Reinstall Toolkit, or use Windows Paint.")
         else:
             self.privacy.setText("Offline and private: photos never leave this PC.")
 

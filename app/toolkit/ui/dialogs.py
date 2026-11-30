@@ -4,10 +4,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
-                               QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar,
-                               QPushButton, QRadioButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox,
+                               QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton,
+                               QRadioButton, QScrollArea, QSlider, QVBoxLayout, QWidget)
 
 from .. import APP_NAME, __version__, tools, updater
 from ..engine import human_size
@@ -413,7 +412,7 @@ class SetupDialog(QDialog):
                 self.bar.setValue(int(f * 1000))
 
         def done(_):
-            self.step.setText("All set!")
+            self.step.setText("All set")
             self.accept()
 
         def err(m):
@@ -453,7 +452,7 @@ class SetupDialog(QDialog):
             return
         missing = tools.missing_tools()
         if not missing:
-            QMessageBox.information(self, "All set", "The tools are installed. You're ready to go!")
+            QMessageBox.information(self, "All set", "The tools are installed.")
             self.accept()
         else:
             self.step.setText(f"Installed: {', '.join(got) or 'nothing recognised'}. Still missing: "

@@ -258,7 +258,7 @@ class SlideshowTool(QWidget):
 
         # expected length - always visible at the top
         self.len_big = QLabel("0:00")
-        self.len_big.setStyleSheet(f"font-size: 22pt; font-weight: 700; color: {TRIM_YELLOW};")
+        self.len_big.setStyleSheet(f"font-size: 22pt; font-weight: 600; color: {TRIM_YELLOW};")
         self.len_cap = QLabel("Expected length")
         self.len_cap.setProperty("muted", True)
         self.len_detail = QLabel("")

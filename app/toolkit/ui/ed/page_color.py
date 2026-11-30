@@ -4,7 +4,6 @@ Effects and Sizing. Grades are stored on each clip and exported exactly as seen 
 from __future__ import annotations
 
 import copy
-import json
 import shutil
 import uuid
 from pathlib import Path
@@ -462,5 +461,3 @@ class ColorPage(QWidget):
         self.curve.update()
 
 
-def grade_json(c: dict) -> str:
-    return json.dumps([c.get("grade"), c.get("look")], sort_keys=True)

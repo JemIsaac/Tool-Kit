@@ -24,7 +24,6 @@ from .proc import CancelToken, Cancelled, ToolError
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".bmp")
 PAINT_STEPS = "In Paint: click Remove background (Image section), then press Ctrl+S"
 MODEL_NAME = "isnet-general-use.onnx"          # much finer hair detail than the older U²-Net model
-MODEL_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
 MODEL_SIZE = 1024
 ENGINE_VERSION = "ai2"                          # bump when the AI changes, so old cut-outs are redone
 

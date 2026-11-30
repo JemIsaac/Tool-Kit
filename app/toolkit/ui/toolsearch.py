@@ -51,7 +51,7 @@ def _words(text: str) -> list[str]:
 
 
 def _vocab(tool: tuple) -> list[str]:
-    key, title, blurb, _icon, _colour, kw = tool
+    key, title, blurb, _icon, kw = tool
     return sorted(set(_words(f"{title} {blurb} {kw} {SYNONYMS.get(key, '')}")))
 
 

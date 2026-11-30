@@ -7,7 +7,7 @@ from ... import mediaops
 from ...proc import ToolError
 from ..helpmode import set_help
 from ..jobtool import JobTool
-from .common import check, column, combo, label, pair, row
+from .common import check, column, combo, pair, row
 
 TARGETS = [("auto", "Automatic (JPG / MP4 / MP3)"), ("jpg", "JPG photo"), ("png", "PNG image"),
            ("webp", "WEBP image"), ("mp4", "MP4 video"), ("mp3", "MP3 audio"), ("wav", "WAV audio"),

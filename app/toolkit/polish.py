@@ -162,11 +162,6 @@ def plan_zooms(clicks, dur: float, gap: float = 3.0, lead: float = 0.6, hold: fl
 
 
 # ----------------------------------------------------------------- 2b. the camera
-def _spring(x, v, target, omega, dt):
-    """Critically damped spring: glides to the target with no overshoot or wobble."""
-    a = omega * omega * (target - x) - 2 * omega * v
-    v = v + a * dt
-    return x + v * dt, v
 
 
 def _smooth(x, sigma_frames: float):
