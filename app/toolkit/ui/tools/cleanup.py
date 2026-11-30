@@ -10,7 +10,7 @@ from .common import check, column, combo, pair, row
 class CleanupTool(JobTool):
     key = "cleanup"
     title = "Audio Cleanup"
-    icon_name = "wave"
+    icon_name = "sparkle"
     accepts = ("audio", "video")
     verb = "Clean up"
     empty_title = "Drop recordings to clean up"

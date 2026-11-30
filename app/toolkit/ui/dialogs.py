@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton, QScrollArea,
-                               QSlider, QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+                               QLineEdit, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider, QStackedWidget,
+                               QVBoxLayout, QWidget)
 
 from .. import APP_NAME, __version__, tools, updater
 from ..engine import human_size
@@ -15,11 +15,11 @@ from ..paths import IS_WIN, cache_size_bytes, clear_cache
 from ..settings import settings
 from ..workers import make_pool, submit
 from . import icons
-from .theme import ACCENT, BORDER, ICON, MUTED, SURFACE, SURFACE_2, SURFACE_HOVER, TEXT
+from .theme import ACCENT, BORDER, ICON, MUTED, SURFACE
 
 
 class SettingsDialog(QDialog):
-    """Settings in pages (General, Downloads, Quality, Logins & network, Tools & storage, Updates), with a search
+    """Settings in tabs (General, Downloads, Quality, Logins & network, Tools & storage, Updates), with a search
     box that filters every setting by its name, description and keywords."""
 
     PAGES = [("general", "General", "settings"), ("downloads", "Downloads", "download"),
@@ -39,67 +39,62 @@ class SettingsDialog(QDialog):
         self._scrolls: dict[str, QScrollArea] = {}
         self._checked_once = False
         self._st = ("idle", None)
+        self._current = "general"
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        main = QHBoxLayout()
-        main.setContentsMargins(0, 0, 0, 0)
-        main.setSpacing(0)
-        outer.addLayout(main, 1)
 
-        # ---- sidebar: search + pages
-        side = QFrame()
-        side.setObjectName("settingsSide")
-        side.setFixedWidth(232)
-        side.setStyleSheet(f"QFrame#settingsSide {{ background: {SURFACE}; border-right: 1px solid {BORDER}; }}")
-        sl = QVBoxLayout(side)
-        sl.setContentsMargins(16, 20, 12, 16)
-        sl.setSpacing(12)
+        # ---- header: title, search and tabs
+        head = QFrame()
+        head.setObjectName("settingsHead")
+        head.setStyleSheet(f"QFrame#settingsHead {{ background: {SURFACE}; border-bottom: 1px solid {BORDER}; }}")
+        hl = QVBoxLayout(head)
+        hl.setContentsMargins(24, 20, 24, 12)
+        hl.setSpacing(16)
+        top = QHBoxLayout()
         ttl = QLabel("Settings")
         ttl.setObjectName("title")
-        sl.addWidget(ttl)
+        top.addWidget(ttl)
+        top.addStretch(1)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search settings")
         self.search.setClearButtonEnabled(True)
+        self.search.setFixedWidth(280)
         self.search.addAction(icons.icon("search", MUTED, 16), QLineEdit.LeadingPosition)
         self.search.textChanged.connect(self._filter)
-        sl.addWidget(self.search)
-        self.nav = QListWidget()
-        self.nav.setObjectName("settingsNav")
-        self.nav.setStyleSheet(
-            "QListWidget#settingsNav { background: transparent; border: none; outline: none; }"
-            f"QListWidget#settingsNav::item {{ min-height: 36px; padding: 0 8px; border-radius: 8px; color: {MUTED}; }}"
-            f"QListWidget#settingsNav::item:hover {{ background: {SURFACE_HOVER}; color: {TEXT}; }}"
-            f"QListWidget#settingsNav::item:selected {{ background: {SURFACE_2}; color: {TEXT}; }}")
-        self.nav.setIconSize(QSize(16, 16))
-        self.nav.setSpacing(2)
-        sl.addWidget(self.nav, 1)
-        ver = QLabel(f"{APP_NAME} {__version__}")
-        ver.setProperty("faint", True)
-        sl.addWidget(ver)
-        main.addWidget(side)
+        top.addWidget(self.search)
+        hl.addLayout(top)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(4)
+        self.tab_group = QButtonGroup(self)
+        self.tab_group.setExclusive(True)
+        self.tabs: dict[str, QPushButton] = {}
+        for key, name, icon in self.PAGES:
+            b = QPushButton(name)
+            b.setObjectName("nav")
+            b.setCheckable(True)
+            b.setIcon(icons.icon(icon, ICON, 16))
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=key: self._show_page(k))
+            self.tab_group.addButton(b)
+            self.tabs[key] = b
+            tabs.addWidget(b)
+        tabs.addStretch(1)
+        hl.addLayout(tabs)
+        outer.addWidget(head)
 
         # ---- pages
-        right = QVBoxLayout()
-        right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(0)
         self.stack = QStackedWidget()
-        right.addWidget(self.stack, 1)
+        outer.addWidget(self.stack, 1)
         self.no_match = QLabel("No settings match that search")
         self.no_match.setProperty("muted", True)
         self.no_match.setAlignment(Qt.AlignCenter)
         self.no_match.hide()
-        right.addWidget(self.no_match, 1)
-        main.addLayout(right, 1)
-        for key, name, icon in self.PAGES:
-            it = QListWidgetItem(icons.icon(icon, ICON, 16), name)
-            it.setData(Qt.UserRole, key)
-            it.setSizeHint(QSize(0, 36))
-            self.nav.addItem(it)
+        outer.addWidget(self.no_match, 1)
+        for key, name, _icon in self.PAGES:
             self._scrolls[key], self._pages[key] = self._page(name)
             self.stack.addWidget(self._scrolls[key])
-        self.nav.currentRowChanged.connect(self._show_page)
 
         self._build_general()
         self._build_downloads()
@@ -128,8 +123,7 @@ class SettingsDialog(QDialog):
         btns.addWidget(save)
         outer.addWidget(foot)
 
-        keys = [k for k, _n, _i in self.PAGES]
-        self.nav.setCurrentRow(keys.index(page) if page in keys else 0)
+        self._show_page(page if page in self.tabs else "general")
         self.search.setFocus()
         self._refresh_cache()
         self._load_versions()
@@ -145,12 +139,8 @@ class SettingsDialog(QDialog):
         scroll.setWidgetResizable(True)
         body = QWidget()
         lay = QVBoxLayout(body)
-        lay.setContentsMargins(32, 24, 32, 24)
+        lay.setContentsMargins(32, 8, 32, 24)
         lay.setSpacing(8)
-        h = QLabel(name)
-        h.setStyleSheet("font-size: 14pt; font-weight: 600;")
-        lay.addWidget(h)
-        lay.addSpacing(8)
         scroll.setWidget(body)
         return scroll, body
 
@@ -412,11 +402,10 @@ class SettingsDialog(QDialog):
         self._row("updates", sec, "Release notes", link, "What changed in each version", "changelog github whats new")
 
     # ------------------------------------------------------------------ search and pages
-    def _show_page(self, row: int) -> None:
-        if row < 0:
-            return
-        key = self.nav.item(row).data(Qt.UserRole)
+    def _show_page(self, key: str) -> None:
+        self.tabs[key].setChecked(True)
         self.stack.setCurrentWidget(self._scrolls[key])
+        self._current = key
         if key == "updates" and not self._checked_once and self._state()[0] == "idle":
             self._checked_once = True
             self._check_updates()
@@ -438,18 +427,16 @@ class SettingsDialog(QDialog):
                     r.style().unpolish(r)
                     r.style().polish(r)
         first = None
-        for i in range(self.nav.count()):
-            key = self.nav.item(i).data(Qt.UserRole)
+        for key, b in self.tabs.items():
             show = not words or hits.get(key, 0) > 0
-            self.nav.item(i).setHidden(not show)
+            b.setVisible(show)
             if show and first is None:
-                first = i
+                first = key
         any_hit = first is not None
         self.stack.setVisible(any_hit)
         self.no_match.setVisible(not any_hit)
-        cur = self.nav.currentRow()
-        if any_hit and (cur < 0 or self.nav.item(cur).isHidden()):
-            self.nav.setCurrentRow(first)
+        if any_hit and self.tabs[self._current].isHidden():
+            self._show_page(first)
 
     # ------------------------------------------------------------------ updates
     def _state(self):

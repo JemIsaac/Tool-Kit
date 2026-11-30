@@ -26,7 +26,7 @@ from ...workers import make_pool, submit
 from .. import icons
 from ..helpmode import set_help
 from ..jobtool import Job, JobCard, replace_output
-from ..theme import ACCENT, BORDER, ICON, MUTED, SURFACE, SURFACE_HOVER
+from ..theme import MUTED
 from ..widgets import FlowLayout
 from ..ed.dialogs import ProjectSettingsDialog
 from ..ed.page_color import ColorPage
@@ -45,28 +45,28 @@ try:
 except Exception:  # noqa
     HAVE_MM = False
 
-# tools a clip can be dropped on (key, label, icon, kinds it takes)
-DOCK = [("compress", "Compress", "compress", ("video",)),
-        ("convert", "Convert", "convert", ("video", "image", "audio")),
-        ("cleanup", "Clean up audio", "wave", ("video", "audio")),
-        ("joinsplit", "Join & Split", "join", ("video",)),
-        ("bgremove", "Remove background", "person", ("image",)),
-        ("slideshow", "Slideshow", "photos", ("video", "image"))]
+# tools a clip can be dropped on (key, label, icon, colour, kinds it takes)
+DOCK = [("compress", "Compress", "compress", "#2fb8a6", ("video",)),
+        ("convert", "Convert", "convert", "#9b7bff", ("video", "image", "audio")),
+        ("cleanup", "Clean up audio", "sparkle", "#ff7eb6", ("video", "audio")),
+        ("joinsplit", "Join & Split", "join", "#3ccf8e", ("video",)),
+        ("bgremove", "Remove background", "person", "#f28c5b", ("image",)),
+        ("slideshow", "Slideshow", "photos", "#ffb547", ("video", "image"))]
 
 
 class DockTile(QFrame):
-    def __init__(self, key, text, icon, owner) -> None:
+    def __init__(self, key, text, icon, colour, owner) -> None:
         super().__init__()
         self.key, self.owner = key, owner
         self.setAcceptDrops(True)
         self.setObjectName("dock")
-        self.setStyleSheet(f"QFrame#dock {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 8px; }}"
-                           f"QFrame#dock[hot=\"true\"] {{ border: 2px solid {ACCENT}; background: {SURFACE_HOVER}; }}")
+        self.setStyleSheet(f"QFrame#dock {{ background: #1a1d23; border: 1px solid #2a2f38; border-radius: 10px; }}"
+                           f"QFrame#dock[hot=\"true\"] {{ border: 2px solid {colour}; background: #20252d; }}")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 4, 12, 4)
-        lay.setSpacing(8)
+        lay.setContentsMargins(10, 6, 12, 6)
+        lay.setSpacing(6)
         ic = QLabel()
-        ic.setPixmap(icons.pixmap(icon, ICON, 16))
+        ic.setPixmap(icons.pixmap(icon, colour, 16))
         lay.addWidget(ic)
         lay.addWidget(QLabel(text))
 
@@ -280,8 +280,8 @@ class EditorTool(QWidget):
         cap = QLabel("Drop on a tool:")
         cap.setProperty("muted", True)
         dl.addWidget(cap)
-        for key, text, icon, _k in DOCK:
-            dl.addWidget(DockTile(key, text, icon, self))
+        for key, text, icon, colour, _k in DOCK:
+            dl.addWidget(DockTile(key, text, icon, colour, self))
         self.dock.hide()
         tp.v.addWidget(self.dock)
         self.tl = Timeline(self)
@@ -804,9 +804,9 @@ class EditorTool(QWidget):
     def add_send_menu(self, menu: QMenu, paths: list[str]) -> None:
         kinds = {mediaops.kind_of(x) for x in paths}
         sm = menu.addMenu(icons.icon("more", MUTED, 16), "Open in…")
-        for key, text, icon, ks in DOCK:
+        for key, text, icon, colour, ks in DOCK:
             if kinds <= set(ks):
-                sm.addAction(icons.icon(icon, MUTED, 16), text, lambda k=key: self.hub._send_files(k, paths))
+                sm.addAction(icons.icon(icon, colour, 16), text, lambda k=key: self.hub._send_files(k, paths))
 
     # ---- what other tools call
     def add_paths(self, files: list[str]) -> int:
@@ -1043,9 +1043,9 @@ class EditorTool(QWidget):
             m.addAction(icons.icon("copy", MUTED, 16), "Duplicate\tCtrl+D", self.duplicate)
             if obj["kind"] != "title":
                 send = m.addMenu(icons.icon("more", MUTED, 16), "Open in…")
-                for key, text, icon, kinds in DOCK:
+                for key, text, icon, colour, kinds in DOCK:
                     if obj["kind"] in kinds:
-                        send.addAction(icons.icon(icon, MUTED, 16), text,
+                        send.addAction(icons.icon(icon, colour, 16), text,
                                        lambda k=key: self.send_clips_to(k, list(self.sel) or [obj["id"]]))
             m.addSeparator()
             m.addAction(icons.icon("trash", MUTED, 16), "Delete\tDel", self.delete_selected)
@@ -1474,7 +1474,7 @@ class EditorTool(QWidget):
 
     def send_clips_to(self, tool_key: str, ids: list[str]) -> None:
         clips = [c for c in self.p["clips"] if c["id"] in ids and c["kind"] != "title"]
-        kinds = next((k for key, _t, _i, k in DOCK if key == tool_key), ("video", "image"))
+        kinds = next((k for key, _t, _i, _c, k in DOCK if key == tool_key), ("video", "image"))
         clips = [c for c in clips if c["kind"] in kinds]
         if not clips:
             self.toast("That tool can't use those clips.")

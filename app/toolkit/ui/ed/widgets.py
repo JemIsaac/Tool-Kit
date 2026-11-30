@@ -27,7 +27,7 @@ QTabWidget::pane { border: none; }
 QPushButton#pageTab { background: transparent; color: #8b93a1; min-width: 96px; min-height: 30px; border-radius: 8px;
                       font-weight: 600; }
 QPushButton#pageTab:hover { background: #1d2027; color: #eceef2; }
-QPushButton#pageTab:checked { background: #232730; color: #ffffff; border-bottom: 2px solid #4c8dff; }
+QPushButton#pageTab:checked { background: #232730; color: #ffffff; border-bottom: 2px solid #e879f9; }
 """
 
 
