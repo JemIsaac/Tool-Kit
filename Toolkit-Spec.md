@@ -6,7 +6,6 @@ The user guide is **How to use Toolkit.md**. This file is for changing the code.
 ```
 Toolkit\
   Install Toolkit.bat          double-click to build + install on this PC (for testing changes)
-  Tidy Toolkit.bat             removes files older versions used (asks first)
   How to use Toolkit.md        user guide
   Toolkit-Spec.md              this file
   README.md, LICENSE           GitHub front page and the GPL-3.0 licence
