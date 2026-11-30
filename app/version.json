@@ -1,5 +1,5 @@
 {
-  "version": "2.5.2",
+  "version": "2.5.3",
   "updateRepo": "JemIsaac/Tool-Kit",
-  "notes": "Cleaner look: calmer home screen and editor, clearer buttons, and tidier code."
+  "notes": "New Settings with tabs and search, and Update now right inside Settings. The coloured home screen is back."
 }
