@@ -1,0 +1,18 @@
+# Build output
+dist/
+build/
+app/build/
+app/dist/
+__pycache__/
+*.pyc
+.venv/
+
+# The Background Remover AI model is downloaded during the build, never committed
+app/models/
+
+# Logs, backups and local data
+*.log
+app/setup/install-log*.txt
+app/setup/install-errors.txt
+*.bak
+Backups/

@@ -1,0 +1,113 @@
+# Publishes release v<version> whenever "version" in app/version.json goes up on main.
+# Builds Toolkit with PyInstaller, makes the installer with Inno Setup, then runs tools/make-release.py
+# for Toolkit-<version>.zip + latest.json, which every installed copy reads to update itself.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [app/version.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  MODEL_URL: https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx
+  MODEL_SHA256: 60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this a new version?
+        id: v
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $info = Get-Content app/version.json -Raw | ConvertFrom-Json
+          $version = "$($info.version)"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          $latest = gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName 2>$null
+          $go = $true
+          if ($LASTEXITCODE -eq 0 -and $latest) {
+            $old = $latest.TrimStart('v')
+            try { $go = [version]$version -gt [version]$old } catch { $go = $version -ne $old }
+            Write-Host "Newest release: $old. This version: $version."
+          } else {
+            Write-Host "No releases yet. This version: $version."
+          }
+          if (-not $go) { Write-Host "Not newer than the newest release, so nothing to publish." }
+          "go=$($go.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - uses: actions/setup-python@v5
+        if: steps.v.outputs.go == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+
+      - name: Install packages
+        if: steps.v.outputs.go == 'true'
+        run: python -m pip install --disable-pip-version-check -r app/requirements.txt pyinstaller
+
+      - name: Cache the Background Remover AI model
+        if: steps.v.outputs.go == 'true'
+        uses: actions/cache@v4
+        with:
+          path: build/models
+          key: model-${{ env.MODEL_SHA256 }}
+
+      - name: Get the Background Remover AI model
+        if: steps.v.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/models | Out-Null
+          $model = 'build/models/isnet-general-use.onnx'
+          if (-not (Test-Path $model)) { Invoke-WebRequest -UseBasicParsing -Uri $env:MODEL_URL -OutFile $model }
+          $hash = (Get-FileHash -Algorithm SHA256 $model).Hash
+          if ($hash -ne $env:MODEL_SHA256) { Remove-Item $model; throw "The AI model's checksum doesn't match ($hash)." }
+          "TOOLKIT_MODEL=$((Resolve-Path $model).Path)" >> $env:GITHUB_ENV
+
+      - name: Build Toolkit
+        if: steps.v.outputs.go == 'true'
+        working-directory: app
+        run: python -m PyInstaller --noconfirm --clean --log-level WARN --distpath ../build/dist --workpath ../build/tmp Toolkit.spec
+
+      - name: Make the installer
+        if: steps.v.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          $ws = $env:GITHUB_WORKSPACE
+          & $iscc /Q "/DAppVersion=${{ steps.v.outputs.version }}" "/DDistDir=$ws\build\dist\Toolkit" `
+            "/DOutDir=$ws\build\releases" "/DIconFile=$ws\app\assets\icon.ico" "$ws\app\setup\installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
+
+      - name: Make the release files
+        if: steps.v.outputs.go == 'true'
+        run: python tools/make-release.py "build/releases/Toolkit-Setup-${{ steps.v.outputs.version }}.exe"
+
+      - name: Publish release v${{ steps.v.outputs.version }}
+        if: steps.v.outputs.go == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          $notes = (Get-Content app/version.json -Raw | ConvertFrom-Json).notes
+          if (-not $notes) { $notes = "Toolkit $v" }
+          $body = "$notes`n`n**To install:** download ``Toolkit-$v.zip`` below, open it and double-click ``Toolkit-Setup-$v.exe``. Toolkit then keeps itself up to date."
+          gh release create "v$v" "dist/Toolkit-$v.zip" "dist/latest.json" --repo "${{ github.repository }}" --title "Toolkit $v" --notes $body --latest

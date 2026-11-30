@@ -1,0 +1,9 @@
+# See the .gitignore at the top of the repository.
+.venv/
+build/
+dist/
+models/
+__pycache__/
+*.pyc
+setup/install-log*.txt
+setup/install-errors.txt
