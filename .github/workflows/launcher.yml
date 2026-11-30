@@ -1,5 +1,5 @@
-# Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes, and keeps it as a download on
-# the run's page. It goes in the top of the Toolkit folder, next to "app". It isn't part of releases: the release
+# Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes. It's kept as a download on the
+# run's page and on the "install-toolkit-exe" branch. It goes in the top of the Toolkit folder, next to "app". It isn't part of releases: the release
 # zip has its own ready-made installer.
 name: Install Toolkit launcher
 
@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths: [app/setup/InstallToolkit.cs, app/assets/icon.ico, .github/workflows/launcher.yml]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -28,3 +31,18 @@ jobs:
           name: Install-Toolkit
           path: Install Toolkit.exe
           retention-days: 90
+
+      - name: Put it on the install-toolkit-exe branch
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "Install Toolkit.exe").Path
+          $tmp = Join-Path $env:RUNNER_TEMP "exe-branch"
+          git init -q $tmp
+          Copy-Item $exe $tmp
+          Set-Location $tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b install-toolkit-exe
+          git add -A
+          git commit -q -m "Install Toolkit.exe from $env:GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" install-toolkit-exe
