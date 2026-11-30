@@ -1,6 +1,6 @@
 # Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes and commits it to the top of the
-# repository, next to "app". It isn't part of releases: the release zip has its own ready-made installer.
-name: Install Toolkit launcher
+# repository, next to "app". It's a small installer that downloads the newest release from GitHub and installs it.
+name: Install Toolkit installer
 
 on:
   push:
@@ -21,7 +21,8 @@ jobs:
         shell: pwsh
         run: |
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /target:exe /optimize+ /win32icon:app\assets\icon.ico "/out:Install Toolkit.exe" app\setup\InstallToolkit.cs
+          & $csc /nologo /target:winexe /optimize+ /win32icon:app\assets\icon.ico /r:System.IO.Compression.dll `
+            /r:System.IO.Compression.FileSystem.dll "/out:Install Toolkit.exe" app\setup\InstallToolkit.cs
           if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)." }
           Get-Item "Install Toolkit.exe" | Format-List Name, Length
 

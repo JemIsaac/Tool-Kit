@@ -19,7 +19,7 @@ A free set of media tools for AV work in schools, churches and events. They open
 
 ## Installing
 1. Go to the **[latest release](https://github.com/JemIsaac/Tool-Kit/releases/latest)** and download `Toolkit-<version>.zip`.
-2. Open it and double-click **Install Toolkit**. If Windows shows "Windows protected your PC", click **More info > Run anyway**.
+2. Open it and double-click **Install Toolkit**. (Or run **Install Toolkit.exe** from the top of the GitHub page or this folder: it downloads the newest version and installs it.) If Windows shows "Windows protected your PC", click **More info > Run anyway**.
 
 - It installs just for you, so it doesn't need admin rights.
 - From then on, start it from the **desktop shortcut** or the **Start menu**.
@@ -28,8 +28,8 @@ A free set of media tools for AV work in schools, churches and events. They open
 - It also removes the older "AV Toolkit" and "Media Downloader" installs and shortcuts.
 
 ## Building it yourself
-To try changes to the code on your own PC, double-click **`Install Toolkit`** in this folder. It builds Toolkit from the `app` folder and installs it.
-- The first time, it needs **Python 3.10 or newer**. If Python isn't there it offers to install it; then double-click `Install Toolkit` again. The finished app doesn't need Python.
+To try changes to the code on your own PC, double-click **`Install Toolkit.bat`** in this folder. It builds Toolkit from the `app` folder and installs it.
+- The first time, it needs **Python 3.10 or newer**. If Python isn't there it offers to install it; then double-click `Install Toolkit.bat` again. The finished app doesn't need Python.
 - The first time also takes a few minutes: it fetches the build tools and the Background Remover AI (about 170 MB).
 - It offers to install **Inno Setup** (free) once, to make a proper installer like the one in the releases.
 - If the install stops with an error, the message says why, and a log is saved to `app\setup\install-log.txt`.
@@ -123,7 +123,7 @@ If you drop files onto the home screen, Toolkit asks what you'd like to do with 
 - **Instagram says "unable to get local issuer certificate":** a web filter on your network is checking the connection. Make sure **Settings › Use Windows certificates** is on, then restart the toolkit, which adds the filter's certificate to yt-dlp. If it still fails, ask IT to exempt instagram.com from SSL inspection.
 - **Screen Recorder shows no microphone:** check Windows Settings › Privacy › Microphone. To record the PC's own sound, enable "Stereo Mix" in Windows Sound settings.
 - **Window recording is blank:** the window must be open and not minimised. Some apps (for example, protected video players) block capture.
-- **Background Remover says "The AI isn't in this copy":** this copy was built without the model (only possible with `Install Toolkit`). See *Background Remover privacy* above. Until then, use **Cut out with › Windows Paint**.
+- **Background Remover says "The AI isn't in this copy":** this copy was built without the model (only possible with `Install Toolkit.bat`). See *Background Remover privacy* above. Until then, use **Cut out with › Windows Paint**.
 - **Background Remover: Paint has no Remove background button:** it needs Windows 11 and an up-to-date Paint. Update Paint from the Microsoft Store.
 - **Toolkit keeps waiting after Paint:** save with **Ctrl+S** (not Save as) so it saves over the same file.
 - **Background Remover edges look rough:** try **Edges › Soft**. Busy backgrounds and wispy hair are the hardest. A plain wall behind the person gives the best result.
@@ -138,7 +138,7 @@ If you drop files onto the home screen, Toolkit asks what you'd like to do with 
 - The AI (ISNet, an open-source model from the rembg project) is built into the app when it's built. Toolkit never downloads it or anything else for this tool.
 - It runs on the computer's own processor with ONNX Runtime. Telemetry is switched off, and nothing connects to the internet. It works with the network unplugged.
 - Photos never leave the PC. The only things kept are the finished files you save and a small cut-out outline for each photo. The outlines are kept in `%LOCALAPPDATA%\Toolkit\cache\masks` so changing the background is instant, and are deleted after a week or with **Settings › Clear cache**.
-- The build gets the model once and checks its SHA-256 fingerprint before using it. If that download is blocked, put `isnet-general-use.onnx` in a `models` folder inside `app` and run `Install Toolkit` again.
+- The build gets the model once and checks its SHA-256 fingerprint before using it. If that download is blocked, put `isnet-general-use.onnx` in a `models` folder inside `app` and run `Install Toolkit.bat` again.
 
 ## Copyright
 Downloading is against YouTube's and Instagram's terms of service. Only use content you own, content under Creative Commons, or content your organisation is licensed to use (for example, a school's or church's music licence). Check with your copyright or compliance contact if you're unsure.

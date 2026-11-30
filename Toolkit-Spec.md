@@ -5,8 +5,8 @@ The user guide is **How to use Toolkit.md**. This file is for changing the code.
 ## Folder layout
 ```
 Toolkit\
-  Install Toolkit.exe          double-click to build + install on this PC (for testing changes)
-  Install Toolkit.bat          the same, as a script (a backup if the .exe is blocked)
+  Install Toolkit.exe          installer: downloads the newest release from GitHub, checks it and installs it
+  Install Toolkit.bat          double-click to build from the code + install on this PC (for testing changes)
   How to use Toolkit.md        user guide
   Toolkit-Spec.md              this file
   README.md, LICENSE           GitHub front page and the GPL-3.0 licence
@@ -14,8 +14,8 @@ Toolkit\
   .github\workflows\release.yml  builds and publishes release v<version> when the version goes up on main
   app\                         the program code
     version.json               version, updateRepo (owner/repo on GitHub) and release notes
-    setup\install.ps1          everything "Install Toolkit" does (see below)
-    setup\InstallToolkit.cs    source of Install Toolkit.exe (the "Install Toolkit launcher" Action builds and commits the .exe)
+    setup\install.ps1          everything "Install Toolkit.bat" does (see below)
+    setup\InstallToolkit.cs    source of Install Toolkit.exe (the "Install Toolkit installer" Action builds and commits the .exe)
     setup\installer.iss        Inno Setup recipe for Toolkit-Setup-<version>.exe
     setup\uninstall.ps1        used only when Inno Setup isn't available
     Toolkit.spec               PyInstaller recipe (makes Toolkit.exe)
@@ -23,8 +23,8 @@ Toolkit\
     main.py, toolkit\, assets\  the app itself
 ```
 
-## What Install Toolkit does
-`Install Toolkit.exe` (or `Install Toolkit.bat`) runs `app\setup\install.ps1`, which:
+## What Install Toolkit.bat does
+`Install Toolkit.bat` runs `app\setup\install.ps1`, which:
 1. Closes Toolkit if it's open.
 2. Finds Python 3.10+ (offers to install it with winget).
 3. Makes a build environment in `%LOCALAPPDATA%\Toolkit\build\venv` (outside any synced folder, so thousands of files don't sync) and installs `requirements.txt` + PyInstaller.

@@ -26,6 +26,8 @@ It's free and always will be.
 1. Go to **[Releases](../../releases/latest)** and download `Toolkit-<version>.zip`.
 2. Open it and double-click **`Install Toolkit`**.
 
+Or download **[Install Toolkit.exe](../../raw/main/Install%20Toolkit.exe)** (a small installer) and run it: it fetches the newest version and installs it.
+
 It installs just for you, so it doesn't need admin rights. After that, Toolkit updates itself: new versions download in the background and install when you close it.
 
 Windows may say "Windows protected your PC" the first time, because the installer isn't signed yet. Choose **More info → Run anyway**.
@@ -52,7 +54,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Or double-click **`Install Toolkit`** to build and install it on your PC, the same way the release is built. See [Toolkit-Spec.md](Toolkit-Spec.md) for the code layout.
+Or double-click **`Install Toolkit.bat`** to build it from the code and install it on your PC, the same way the release is built. See [Toolkit-Spec.md](Toolkit-Spec.md) for the code layout.
 
 ### Making a release
 
