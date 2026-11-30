@@ -17,5 +17,3 @@ app/setup/install-errors.txt
 *.bak
 Backups/
 
-# Built by the "Install Toolkit launcher" Action from app/setup/InstallToolkit.cs
-Install Toolkit.exe

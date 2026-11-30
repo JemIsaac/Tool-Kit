@@ -1,6 +1,5 @@
-# Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes. It's kept as a download on the
-# run's page and on the "install-toolkit-exe" branch. It goes in the top of the Toolkit folder, next to "app". It isn't part of releases: the release
-# zip has its own ready-made installer.
+# Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes and commits it to the top of the
+# repository, next to "app". It isn't part of releases: the release zip has its own ready-made installer.
 name: Install Toolkit launcher
 
 on:
@@ -26,23 +25,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)." }
           Get-Item "Install Toolkit.exe" | Format-List Name, Length
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Install-Toolkit
-          path: Install Toolkit.exe
-          retention-days: 90
-
-      - name: Put it on the install-toolkit-exe branch
+      - name: Commit it next to app
         shell: pwsh
         run: |
-          $exe = (Resolve-Path "Install Toolkit.exe").Path
-          $tmp = Join-Path $env:RUNNER_TEMP "exe-branch"
-          git init -q $tmp
-          Copy-Item $exe $tmp
-          Set-Location $tmp
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q -b install-toolkit-exe
-          git add -A
-          git commit -q -m "Install Toolkit.exe from $env:GITHUB_SHA"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" install-toolkit-exe
+          git add -f "Install Toolkit.exe"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "Install Toolkit.exe hasn't changed."; exit 0 }
+          git commit -q -m "Build Install Toolkit.exe"
+          git pull -q --rebase origin main
+          git push origin HEAD:main

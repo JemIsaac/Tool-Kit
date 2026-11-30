@@ -15,7 +15,7 @@ Toolkit\
   app\                         the program code
     version.json               version, updateRepo (owner/repo on GitHub) and release notes
     setup\install.ps1          everything "Install Toolkit" does (see below)
-    setup\InstallToolkit.cs    source of Install Toolkit.exe (built by the "Install Toolkit launcher" Action)
+    setup\InstallToolkit.cs    source of Install Toolkit.exe (the "Install Toolkit launcher" Action builds and commits the .exe)
     setup\installer.iss        Inno Setup recipe for Toolkit-Setup-<version>.exe
     setup\uninstall.ps1        used only when Inno Setup isn't available
     Toolkit.spec               PyInstaller recipe (makes Toolkit.exe)
