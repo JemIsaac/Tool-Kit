@@ -5,7 +5,8 @@ The user guide is **How to use Toolkit.md**. This file is for changing the code.
 ## Folder layout
 ```
 Toolkit\
-  Install Toolkit.bat          double-click to build + install on this PC (for testing changes)
+  Install Toolkit.exe          double-click to build + install on this PC (for testing changes)
+  Install Toolkit.bat          the same, as a script (a backup if the .exe is blocked)
   How to use Toolkit.md        user guide
   Toolkit-Spec.md              this file
   README.md, LICENSE           GitHub front page and the GPL-3.0 licence
@@ -14,6 +15,7 @@ Toolkit\
   app\                         the program code
     version.json               version, updateRepo (owner/repo on GitHub) and release notes
     setup\install.ps1          everything "Install Toolkit" does (see below)
+    setup\InstallToolkit.cs    source of Install Toolkit.exe (built by the "Install Toolkit launcher" Action)
     setup\installer.iss        Inno Setup recipe for Toolkit-Setup-<version>.exe
     setup\uninstall.ps1        used only when Inno Setup isn't available
     Toolkit.spec               PyInstaller recipe (makes Toolkit.exe)
@@ -22,7 +24,7 @@ Toolkit\
 ```
 
 ## What Install Toolkit does
-`Install Toolkit.bat` runs `app\setup\install.ps1`, which:
+`Install Toolkit.exe` (or `Install Toolkit.bat`) runs `app\setup\install.ps1`, which:
 1. Closes Toolkit if it's open.
 2. Finds Python 3.10+ (offers to install it with winget).
 3. Makes a build environment in `%LOCALAPPDATA%\Toolkit\build\venv` (outside any synced folder, so thousands of files don't sync) and installs `requirements.txt` + PyInstaller.

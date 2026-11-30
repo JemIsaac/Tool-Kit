@@ -1,0 +1,30 @@
+# Builds "Install Toolkit.exe" (app/setup/InstallToolkit.cs) whenever it changes, and keeps it as a download on
+# the run's page. It goes in the top of the Toolkit folder, next to "app". It isn't part of releases: the release
+# zip has its own ready-made installer.
+name: Install Toolkit launcher
+
+on:
+  push:
+    branches: [main]
+    paths: [app/setup/InstallToolkit.cs, app/assets/icon.ico, .github/workflows/launcher.yml]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Install Toolkit.exe
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:exe /optimize+ /win32icon:app\assets\icon.ico "/out:Install Toolkit.exe" app\setup\InstallToolkit.cs
+          if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)." }
+          Get-Item "Install Toolkit.exe" | Format-List Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Install-Toolkit
+          path: Install Toolkit.exe
+          retention-days: 90
