@@ -1379,11 +1379,11 @@ class MainWindow(QMainWindow):
     def open_settings(self, page: str = "") -> None:
         dlg = SettingsDialog(self, page)
         self.help.attach(dlg)
-        if dlg.exec():
-            self._refresh_save_label()
-            self.norm_btn.setChecked(settings.get("normalize"))
-            self.fmt_seg.set_value(settings.get("default_format"))
-            self._schedule()
+        dlg.exec()                                 # settings save as they change
+        self._refresh_save_label()
+        self.norm_btn.setChecked(settings.get("normalize"))
+        self.fmt_seg.set_value(settings.get("default_format"))
+        self._schedule()
 
     def _refresh_summary(self) -> None:
         running = [i for i in self.items if i.state in ("downloading", "converting")]

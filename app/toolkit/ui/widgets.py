@@ -1,9 +1,10 @@
 """Small reusable widgets: segmented control and toast messages."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QRect, QSize, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QButtonGroup, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLayout,
-                               QPushButton, QSizePolicy, QWidget)
+from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (QAbstractButton, QButtonGroup, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel,
+                               QLayout, QPushButton, QSizePolicy, QWidget)
 
 
 class FlowLayout(QLayout):
@@ -140,6 +141,75 @@ class Segmented(QFrame):
     def set_value(self, key) -> None:
         if key in self.buttons:
             self.buttons[key].setChecked(True)
+
+    def value(self):
+        for k, b in self.buttons.items():
+            if b.isChecked():
+                return k
+        return None
+
+
+class Switch(QAbstractButton):
+    """An on/off switch (a pill with a sliding knob)."""
+
+    def __init__(self, on: bool = False, parent=None) -> None:
+        super().__init__(parent)
+        self.setCheckable(True)
+        self.setChecked(bool(on))
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFocusPolicy(Qt.TabFocus)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+
+    def sizeHint(self) -> QSize:
+        return QSize(44, 24)
+
+    def paintEvent(self, _e) -> None:
+        from .theme import ACCENT, BORDER
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(1, 1, self.width() - 2, self.height() - 2)
+        on = self.isChecked()
+        track = QColor(ACCENT if on else "#3a404b")
+        if not self.isEnabled():
+            track = QColor(BORDER)
+        p.setPen(Qt.NoPen)
+        p.setBrush(track)
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        d = r.height() - 6
+        x = r.right() - 3 - d if on else r.left() + 3
+        p.setBrush(QColor("#ffffff" if self.isEnabled() else "#6b7280"))
+        p.drawEllipse(QRectF(x, r.top() + 3, d, d))
+        if self.hasFocus():
+            p.setPen(QColor(ACCENT))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), r.height() / 2 + 1, r.height() / 2 + 1)
+
+
+class Chips(QWidget):
+    """A row of option buttons, one selected (wraps onto more lines when it needs to)."""
+    changed = Signal(object)
+
+    def __init__(self, options: list[tuple[object, str]], value=None, parent=None) -> None:
+        super().__init__(parent)
+        lay = FlowLayout(self, 8, 8)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.group = QButtonGroup(self)
+        self.buttons: dict[object, QPushButton] = {}
+        for key, label in options:
+            b = QPushButton(label)
+            b.setObjectName("chip")
+            b.setCheckable(True)
+            b.setCursor(Qt.PointingHandCursor)
+            self.group.addButton(b)
+            self.buttons[key] = b
+            lay.addWidget(b)
+            b.clicked.connect(lambda _=False, k=key: self.changed.emit(k))
+        self.set_value(value)
+
+    def set_value(self, key) -> None:
+        b = self.buttons.get(key) or self.buttons.get(str(key))
+        if b is not None:
+            b.setChecked(True)
 
     def value(self):
         for k, b in self.buttons.items():

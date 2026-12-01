@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider, QStackedWidget,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QDialog, QFileDialog,
+                               QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+                               QProgressBar, QPushButton, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout,
+                               QWidget)
 
 from .. import APP_NAME, __version__, tools, updater
 from ..engine import human_size
@@ -15,86 +16,130 @@ from ..paths import IS_WIN, cache_size_bytes, clear_cache
 from ..settings import settings
 from ..workers import make_pool, submit
 from . import icons
-from .theme import ACCENT, BORDER, ICON, MUTED, SURFACE
+from .theme import ACCENT, BG, BORDER, ICON, SURFACE, SURFACE_2, TEXT
+from .widgets import Chips, Segmented, Switch
 
 
 class SettingsDialog(QDialog):
-    """Settings in tabs (General, Downloads, Quality, Logins & network, Tools & storage, Updates), with a search
-    box that filters every setting by its name, description and keywords."""
+    """Settings: a searchable list of pages on the left, cards of settings on the right.
+    Every change is saved straight away. Scrolling only moves the page, it never changes a setting."""
 
     PAGES = [("general", "General", "settings"), ("downloads", "Downloads", "download"),
-             ("quality", "Quality", "film"), ("network", "Logins & network", "link"),
-             ("tools", "Tools & storage", "folder"), ("updates", "Updates", "retry")]
+             ("quality", "Video & audio quality", "film"), ("network", "Logins & network", "link"),
+             ("tools", "Tools & storage", "folder"), ("updates", "Updates", "retry"),
+             ("about", "About & help", "help")]
+
+    QSS = f"""
+    QDialog#settings {{ background: {BG}; }}
+    QFrame#setHead {{ border-bottom: 1px solid {BORDER}; }}
+    QFrame#setSide {{ border-right: 1px solid {BORDER}; }}
+    QListWidget#setNav {{ background: transparent; border: none; outline: none; }}
+    QListWidget#setNav::item {{ padding: 0 8px; border-radius: 8px; color: {ICON}; }}
+    QListWidget#setNav::item:hover {{ background: {SURFACE}; }}
+    QListWidget#setNav::item:selected {{ background: rgba(76,141,255,0.16); color: {TEXT}; }}
+    QFrame#setCard {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}
+    QLabel#cardTitle {{ font-size: 11pt; font-weight: 600; }}
+    QLabel#pageTitle {{ font-size: 17pt; font-weight: 600; }}
+    QPushButton#chip {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px; min-height: 30px;
+                        padding: 0 12px; color: {TEXT}; }}
+    QPushButton#chip:hover {{ border-color: #3a404b; }}
+    QPushButton#chip:checked {{ background: rgba(76,141,255,0.14); border-color: {ACCENT}; }}
+    QToolButton#closeX {{ background: transparent; border: 1px solid {BORDER}; border-radius: 18px;
+                          min-width: 36px; min-height: 36px; padding: 0; }}
+    QToolButton#closeX:hover {{ background: {SURFACE_2}; }}
+    """
 
     def __init__(self, parent=None, page: str = "") -> None:
         super().__init__(parent)
+        self.setObjectName("settings")
         self.setWindowTitle("Settings")
-        self.resize(880, 640)
-        self.setMinimumSize(720, 520)
+        self.setStyleSheet(self.QSS)
+        self.resize(1000, 720)
+        self.setMinimumSize(780, 520)
         self.pool = make_pool(2)
         self.hub = parent
-        self._rows: list[tuple[str, QWidget, str]] = []        # (page key, row, search text)
-        self._sections: list[tuple[str, QWidget, list]] = []  # (page key, section, its rows)
-        self._pages: dict[str, QWidget] = {}       # page key -> its body (rows go in here)
-        self._scrolls: dict[str, QScrollArea] = {}
-        self._checked_once = False
+        self._cards: list[tuple[str, QFrame, str]] = []        # (page key, card, search text)
+        self._pages: dict[str, QVBoxLayout] = {}
         self._st = ("idle", None)
-        self._current = "general"
+        self._checked_once = False
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # ---- header: title, search and tabs
+        # ---- title bar
         head = QFrame()
-        head.setObjectName("settingsHead")
-        head.setStyleSheet(f"QFrame#settingsHead {{ background: {SURFACE}; border-bottom: 1px solid {BORDER}; }}")
-        hl = QVBoxLayout(head)
-        hl.setContentsMargins(24, 20, 24, 12)
-        hl.setSpacing(16)
-        top = QHBoxLayout()
+        head.setObjectName("setHead")
+        hl = QHBoxLayout(head)
+        hl.setContentsMargins(20, 12, 16, 12)
         ttl = QLabel("Settings")
-        ttl.setObjectName("title")
-        top.addWidget(ttl)
-        top.addStretch(1)
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Search settings")
-        self.search.setClearButtonEnabled(True)
-        self.search.setFixedWidth(280)
-        self.search.addAction(icons.icon("search", MUTED, 16), QLineEdit.LeadingPosition)
-        self.search.textChanged.connect(self._filter)
-        top.addWidget(self.search)
-        hl.addLayout(top)
-        tabs = QHBoxLayout()
-        tabs.setSpacing(4)
-        self.tab_group = QButtonGroup(self)
-        self.tab_group.setExclusive(True)
-        self.tabs: dict[str, QPushButton] = {}
-        for key, name, icon in self.PAGES:
-            b = QPushButton(name)
-            b.setObjectName("nav")
-            b.setCheckable(True)
-            b.setIcon(icons.icon(icon, ICON, 16))
-            b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _=False, k=key: self._show_page(k))
-            self.tab_group.addButton(b)
-            self.tabs[key] = b
-            tabs.addWidget(b)
-        tabs.addStretch(1)
-        hl.addLayout(tabs)
+        ttl.setStyleSheet("font-size: 12pt; font-weight: 600;")
+        hl.addWidget(ttl)
+        hl.addStretch(1)
+        x = QToolButton()
+        x.setObjectName("closeX")
+        x.setIcon(icons.icon("close", ICON, 16))
+        x.setToolTip("Close (Esc)")
+        x.setCursor(Qt.PointingHandCursor)
+        x.clicked.connect(self.accept)
+        hl.addWidget(x)
         outer.addWidget(head)
 
-        # ---- pages
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(0)
+        outer.addLayout(body, 1)
+
+        # ---- left: search + pages
+        side = QFrame()
+        side.setObjectName("setSide")
+        side.setFixedWidth(272)
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(12, 12, 12, 12)
+        sl.setSpacing(8)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search settings…")
+        self.search.setClearButtonEnabled(True)
+        self.search.setMinimumHeight(44)
+        self.search.textChanged.connect(self._filter)
+        sl.addWidget(self.search)
+        self.nav = QListWidget()
+        self.nav.setObjectName("setNav")
+        self.nav.setIconSize(QSize(18, 18))
+        self.nav.setSpacing(1)
+        self.nav.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        for key, name, icon in self.PAGES:
+            it = QListWidgetItem(icons.icon(icon, ICON, 18), "  " + name)
+            it.setData(Qt.UserRole, key)
+            it.setSizeHint(QSize(0, 46))
+            self.nav.addItem(it)
+        self.nav.currentRowChanged.connect(self._on_nav)
+        sl.addWidget(self.nav, 1)
+        body.addWidget(side)
+
+        # ---- right: each page is its own scrolling column of cards
         self.stack = QStackedWidget()
-        outer.addWidget(self.stack, 1)
+        body.addWidget(self.stack, 1)
+        self._page_widgets: dict[str, QScrollArea] = {}
+        for key, name, _icon in self.PAGES:
+            sc = QScrollArea()
+            sc.setWidgetResizable(True)
+            w = QWidget()
+            sc.setWidget(w)
+            lay = QVBoxLayout(w)
+            lay.setContentsMargins(40, 32, 40, 40)
+            lay.setSpacing(16)
+            h = QLabel(name)
+            h.setObjectName("pageTitle")
+            lay.addWidget(h)
+            lay.addSpacing(4)
+            self._pages[key] = lay
+            self._page_widgets[key] = sc
+            self.stack.addWidget(sc)
         self.no_match = QLabel("No settings match that search")
         self.no_match.setProperty("muted", True)
         self.no_match.setAlignment(Qt.AlignCenter)
-        self.no_match.hide()
-        outer.addWidget(self.no_match, 1)
-        for key, name, _icon in self.PAGES:
-            self._scrolls[key], self._pages[key] = self._page(name)
-            self.stack.addWidget(self._scrolls[key])
+        self.stack.addWidget(self.no_match)
 
         self._build_general()
         self._build_downloads()
@@ -102,29 +147,18 @@ class SettingsDialog(QDialog):
         self._build_network()
         self._build_tools()
         self._build_updates()
-        for w in self._pages.values():
-            w.layout().addStretch(1)
+        self._build_about()
+        for lay in self._pages.values():
+            lay.addStretch(1)
 
-        # ---- footer
-        foot = QFrame()
-        foot.setObjectName("settingsFoot")
-        foot.setStyleSheet(f"QFrame#settingsFoot {{ border-top: 1px solid {BORDER}; }}")
-        btns = QHBoxLayout(foot)
-        btns.setContentsMargins(24, 12, 24, 12)
-        btns.setSpacing(8)
-        btns.addStretch(1)
-        cancel = QPushButton("Cancel")
-        cancel.clicked.connect(self.reject)
-        save = QPushButton("Save")
-        save.setObjectName("primary")
-        save.setDefault(True)
-        save.clicked.connect(self._save)
-        btns.addWidget(cancel)
-        btns.addWidget(save)
-        outer.addWidget(foot)
+        # scrolling only ever moves the page: wheel events never change a setting
+        for w in self.findChildren(QWidget):
+            if isinstance(w, (QComboBox, QAbstractSlider, QAbstractSpinBox)):
+                w.setFocusPolicy(Qt.StrongFocus)
+                w.installEventFilter(self)
 
-        self._show_page(page if page in self.tabs else "general")
-        self.search.setFocus()
+        keys = [k for k, _n, _i in self.PAGES]
+        self.nav.setCurrentRow(keys.index(page) if page in keys else 0)
         self._refresh_cache()
         self._load_versions()
         self._poll = QTimer(self)
@@ -133,244 +167,194 @@ class SettingsDialog(QDialog):
         self._update_state()
         self._poll.start()
 
-    # ------------------------------------------------------------------ building blocks
-    def _page(self, name: str) -> tuple[QScrollArea, QWidget]:
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        body = QWidget()
-        lay = QVBoxLayout(body)
-        lay.setContentsMargins(32, 8, 32, 24)
-        lay.setSpacing(8)
-        scroll.setWidget(body)
-        return scroll, body
+    def eventFilter(self, obj, e) -> bool:
+        if e.type() == QEvent.Wheel:
+            page = self.stack.currentWidget()
+            if isinstance(page, QScrollArea):
+                QApplication.sendEvent(page.verticalScrollBar(), e)
+            return True
+        return super().eventFilter(obj, e)
 
-    def _section(self, page: str, title: str) -> QVBoxLayout:
-        box = QWidget()
-        v = QVBoxLayout(box)
-        v.setContentsMargins(0, 12, 0, 8)
-        v.setSpacing(8)
-        h = QLabel(title)
-        h.setObjectName("h2")
-        v.addWidget(h)
+    # ------------------------------------------------------------------ building blocks
+    def _card(self, page: str, title: str, desc: str = "", keys: str = "", right: QWidget | None = None) -> QVBoxLayout:
+        """A card with a title and description. `right` (e.g. a switch) sits beside the title; anything added
+        to the returned layout goes below it."""
         card = QFrame()
         card.setObjectName("setCard")
-        card.setStyleSheet(f"QFrame#setCard {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}"
-                           f"QFrame#setRow {{ border: none; border-top: 1px solid {BORDER}; background: transparent; }}"
-                           "QFrame#setRow[first=\"true\"] { border-top: none; }")
-        cl = QVBoxLayout(card)
-        cl.setContentsMargins(0, 0, 0, 0)
-        cl.setSpacing(0)
-        v.addWidget(card)
-        self._pages[page].layout().addWidget(box)
-        rows: list = []
-        self._sections.append((page, box, rows))
-        card._rows = rows
-        return cl
-
-    def _row(self, page: str, sec: QVBoxLayout, title: str, control: QWidget | QHBoxLayout | None = None,
-             desc: str = "", keys: str = "", below: QWidget | None = None, lead: QWidget | None = None) -> QFrame:
-        """One setting: name and description on the left, its control on the right."""
-        row = QFrame()
-        row.setObjectName("setRow")
-        rows = sec.parentWidget()._rows
-        row.setProperty("first", not rows)
-        rows.append(row)
-        v = QVBoxLayout(row)
-        v.setContentsMargins(16, 12, 16, 12)
-        v.setSpacing(8)
-        h = QHBoxLayout()
-        h.setSpacing(16)
+        v = QVBoxLayout(card)
+        v.setContentsMargins(28, 24, 28, 24)
+        v.setSpacing(16)
+        top = QHBoxLayout()
+        top.setSpacing(16)
         txt = QVBoxLayout()
-        txt.setSpacing(2)
-        if lead is not None:
-            txt.addWidget(lead)
-        else:
+        txt.setSpacing(4)
+        if title:
             t = QLabel(title)
+            t.setObjectName("cardTitle")
             t.setWordWrap(True)
             txt.addWidget(t)
         if desc:
             d = QLabel(desc)
             d.setWordWrap(True)
             d.setProperty("muted", True)
-            d.setStyleSheet("font-size: 9pt;")
             txt.addWidget(d)
-        h.addLayout(txt, 1)
-        if isinstance(control, QHBoxLayout):
-            h.addLayout(control)
-        elif control is not None:
-            h.addWidget(control, 0, Qt.AlignVCenter)
-        v.addLayout(h)
-        if below is not None:
-            v.addWidget(below)
-        sec.addWidget(row)
-        self._rows.append((page, row, f"{title} {desc} {keys}".lower()))
-        return row
+        top.addLayout(txt, 1)
+        if right is not None:
+            top.addWidget(right, 0, Qt.AlignVCenter)
+        v.addLayout(top)
+        self._pages[page].addWidget(card)
+        self._cards.append((page, card, f"{title} {desc} {keys}".lower()))
+        return v
 
     @staticmethod
-    def _combo(items, current, width: int = 240) -> QComboBox:
-        c = QComboBox()
-        for data, label in items:
-            c.addItem(label, data)
-        c.setCurrentIndex(max(0, c.findData(current)))
-        c.setFixedWidth(width)
-        return c
+    def _line(text: str, widget: QWidget, muted: bool = False) -> QHBoxLayout:
+        """A labelled control inside a card: the label on the left, the control on the right."""
+        h = QHBoxLayout()
+        h.setSpacing(16)
+        lbl = QLabel(text)
+        if muted:
+            lbl.setProperty("muted", True)
+        h.addWidget(lbl, 1)
+        h.addWidget(widget, 0, Qt.AlignVCenter)
+        return h
 
     @staticmethod
-    def _switch(on: bool) -> QCheckBox:
-        c = QCheckBox()
-        c.setChecked(bool(on))
+    def _note(text: str) -> QLabel:
+        n = QLabel(text)
+        n.setWordWrap(True)
+        n.setProperty("faint", True)
+        return n
+
+    def _chips(self, key: str, options, cast=None) -> Chips:
+        cur = settings.get(key)
+        c = Chips(options, cur)
+        c.changed.connect(lambda v: settings.set(key, cast(v) if cast else v))
         return c
+
+    def _switch(self, key: str) -> Switch:
+        s = Switch(settings.get(key))
+        s.toggled.connect(lambda on: settings.set(key, bool(on)))
+        return s
 
     # ------------------------------------------------------------------ pages
     def _build_general(self) -> None:
-        sec = self._section("general", "Saving files")
-        self.save_mode = self._combo((("fixed", "Save to a folder"), ("ask", "Ask each time")),
-                                     settings.get("save_mode") or "fixed", 200)
-        self._row("general", sec, "Where to save", self.save_mode,
-                  "Where finished files go", "folder location output ask")
-        fr = QHBoxLayout()
-        fr.setSpacing(8)
+        v = self._card("general", "Where files are saved", "Finished files go here, or Toolkit asks each time.",
+                       "save folder location output ask browse directory")
+        self.save_mode = Segmented([("fixed", "Save to this folder"), ("ask", "Ask each time")],
+                                   settings.get("save_mode") or "fixed")
+        v.addWidget(self.save_mode)
+        row = QHBoxLayout()
+        row.setSpacing(8)
         self.folder = QLineEdit(settings.get("output_dir"))
+        self.folder.editingFinished.connect(lambda: settings.set("output_dir", self.folder.text().strip()))
         browse = QPushButton("Browse…")
         browse.clicked.connect(self._browse)
-        fr.addWidget(self.folder, 1)
-        fr.addWidget(browse)
-        holder = QWidget()
-        holder.setLayout(fr)
-        self._row("general", sec, "Save folder", None, "", "folder location output directory browse", below=holder)
-        self.save_mode.currentIndexChanged.connect(lambda _i: holder.setEnabled(self.save_mode.currentData() == "fixed"))
-        holder.setEnabled(self.save_mode.currentData() == "fixed")
-        self.open_done = self._switch(settings.get("open_folder_when_done"))
-        self._row("general", sec, "Open the folder when a download finishes", self.open_done, "",
-                  "explorer show")
+        row.addWidget(self.folder, 1)
+        row.addWidget(browse)
+        v.addLayout(row)
+        self.save_mode.changed.connect(self._save_mode)
+        self._save_mode(self.save_mode.value(), store=False)
+        self._folder_row = (self.folder, browse)
+        v.addLayout(self._line("Open the folder when a download finishes", self._switch("open_folder_when_done")))
 
-        sec = self._section("general", "Appearance")
-        self.scale = self._combo((("0.8", "Compact (80%)"), ("0.9", "Smaller (90%)"), ("1.0", "Normal (100%)"),
-                                  ("1.1", "Larger (110%)"), ("1.25", "Largest (125%)")), str(settings.get("ui_scale")), 200)
-        self._row("general", sec, "Interface size", self.scale, f"Applies the next time {APP_NAME} opens",
-                  "zoom scale text size bigger smaller font")
+        v = self._card("general", "Interface size", f"Makes the whole app smaller or larger. Applies the next "
+                       f"time {APP_NAME} opens.", "zoom scale text size bigger smaller font")
+        v.addWidget(self._chips("ui_scale", [("0.8", "80%"), ("0.9", "90% (default)"), ("1.0", "100%"),
+                                             ("1.1", "110%"), ("1.25", "125%")], str))
 
     def _build_downloads(self) -> None:
-        sec = self._section("downloads", "New links")
-        self.def_fmt = self._combo((("mp4", "MP4 video"), ("mp3", "MP3 audio"), ("wav", "WAV audio")),
-                                   settings.get("default_format"), 200)
-        self._row("downloads", sec, "Default format", self.def_fmt, "What a pasted link is saved as",
-                  "mp4 mp3 wav video audio type")
-        self.auto = self._switch(settings.get("auto_start"))
-        self._row("downloads", sec, "Start downloading straight away", self.auto,
-                  "As soon as a link is added", "auto start automatic")
-        self.conc = self._combo([(n, f"{n}" + ("  (recommended)" if n == 2 else "")) for n in range(1, 5)],
-                                settings.get("concurrency"), 200)
-        self._row("downloads", sec, "Downloads at once", self.conc, "More can be slower on school networks",
-                  "concurrency parallel simultaneous")
-
-        sec = self._section("downloads", "Volume")
-        self.def_norm = self._switch(settings.get("normalize"))
-        self._row("downloads", sec, "Even out the volume", self.def_norm,
-                  "So every file plays at a similar loudness", "normalise normalize loudness lufs level")
-        self.target = self._combo(((-14, "−14 LUFS  (loud, streaming)"), (-16, "−16 LUFS  (recommended)"),
-                                   (-20, "−20 LUFS  (quieter)"), (-23, "−23 LUFS  (broadcast)")),
-                                  settings.get("loudness_target"), 240)
-        self._row("downloads", sec, "Target loudness", self.target, "", "normalise normalize lufs level")
+        v = self._card("downloads", "Default format", "What a pasted link is saved as.",
+                       "mp4 mp3 wav video audio type")
+        v.addWidget(self._chips("default_format", [("mp4", "MP4 video"), ("mp3", "MP3 audio"), ("wav", "WAV audio")]))
+        self._card("downloads", "Start downloading straight away", "As soon as a link is added.",
+                   "auto start automatic", right=self._switch("auto_start"))
+        v = self._card("downloads", "Downloads at once", "More at once can be slower on school networks.",
+                       "concurrency parallel simultaneous")
+        v.addWidget(self._chips("concurrency", [(1, "1"), (2, "2 (recommended)"), (3, "3"), (4, "4")], int))
+        v = self._card("downloads", "Even out the volume", "So every file plays at a similar loudness.",
+                       "normalise normalize loudness lufs level", right=self._switch("normalize"))
+        v.addWidget(QLabel("Target loudness"))
+        v.addWidget(self._chips("loudness_target", [(-14, "−14 LUFS (loud)"), (-16, "−16 LUFS (recommended)"),
+                                                    (-20, "−20 LUFS (quieter)"), (-23, "−23 LUFS (broadcast)")], int))
 
     def _build_quality(self) -> None:
-        sec = self._section("quality", "Video")
-        cr = QHBoxLayout()
-        cr.setSpacing(8)
-        a = QLabel("Smaller")
-        a.setProperty("muted", True)
-        self.crf = QSlider(Qt.Horizontal)
-        self.crf.setRange(16, 28)
-        self.crf.setInvertedAppearance(True)
-        self.crf.setValue(settings.get("video_crf"))
-        self.crf.setFixedWidth(160)
-        b = QLabel("Better")
-        b.setProperty("muted", True)
-        for w in (a, self.crf, b):
-            cr.addWidget(w)
-        self._row("quality", sec, "Video quality", cr, "H.264 quality when converting or trimming",
-                  "crf h264 size bitrate")
-        self.preset = self._combo((("ultrafast", "Fastest"), ("veryfast", "Fast (recommended)"),
-                                   ("medium", "Balanced"), ("slow", "Slow, smallest files")),
-                                  settings.get("video_preset"), 220)
-        self._row("quality", sec, "Encoding speed", self.preset, "", "preset fast slow")
+        v = self._card("quality", "Video quality", "H.264 quality when converting or trimming. Higher quality "
+                       "makes bigger files.", "crf h264 size bitrate quality")
+        crf = settings.get("video_crf")
+        opts = [(26, "Smaller files"), (23, "Balanced"), (20, "High (default)"), (18, "Best")]
+        c = Chips(opts, min((o[0] for o in opts), key=lambda k: abs(k - crf)))
+        c.changed.connect(lambda val: settings.set("video_crf", int(val)))
+        v.addWidget(c)
+        v = self._card("quality", "Encoding speed", "Faster uses more space for the same quality.",
+                       "preset fast slow")
+        v.addWidget(self._chips("video_preset", [("ultrafast", "Fastest"), ("veryfast", "Fast (recommended)"),
+                                                 ("medium", "Balanced"), ("slow", "Slow, smallest files")]))
         from ..engine import HW_NAMES
         hw = settings.get("hw_encoder")
-        self.hw = self._switch(settings.get("hw_encode"))
-        self.hw.setEnabled(bool(hw))
-        self._row("quality", sec, "Use the graphics card", self.hw,
-                  f"Much faster. Found: {HW_NAMES.get(hw, hw)}" if hw else "Not available on this PC",
-                  "gpu hardware intel nvidia amd quick sync nvenc encoder")
-
-        sec = self._section("quality", "Audio")
-        self.mp3 = self._combo([(b_, b_.replace("k", " kbps")) for b_ in ("128k", "192k", "256k", "320k")],
-                               settings.get("mp3_bitrate"), 200)
-        self._row("quality", sec, "MP3 bitrate", self.mp3, "", "audio quality kbps")
-        self.wav = self._combo(((44100, "44.1 kHz (CD)"), (48000, "48 kHz (video, AV desks)")),
-                               settings.get("wav_rate"), 220)
-        self._row("quality", sec, "WAV sample rate", self.wav, "", "audio khz rate")
+        sw = self._switch("hw_encode")
+        sw.setEnabled(bool(hw))
+        self._card("quality", "Use the graphics card", f"Much faster video conversion. Found: "
+                   f"{HW_NAMES.get(hw, hw)}." if hw else "Not available on this PC.",
+                   "gpu hardware intel nvidia amd quick sync nvenc encoder", right=sw)
+        v = self._card("quality", "MP3 bitrate", "", "audio quality kbps mp3")
+        v.addWidget(self._chips("mp3_bitrate", [("128k", "128 kbps"), ("192k", "192 kbps"), ("256k", "256 kbps"),
+                                                ("320k", "320 kbps")]))
+        v = self._card("quality", "WAV sample rate", "", "audio khz rate wav")
+        v.addWidget(self._chips("wav_rate", [(44100, "44.1 kHz (CD)"), (48000, "48 kHz (video, AV desks)")], int))
 
     def _build_network(self) -> None:
-        sec = self._section("network", "Logins")
-        self.cookies = self._combo((("none", "Don't use (best for YouTube)"), ("firefox", "Firefox (recommended)"),
-                                    ("edge", "Microsoft Edge (close it first)"), ("chrome", "Google Chrome (often blocked)"),
-                                    ("brave", "Brave"), ("file", "cookies.txt file")),
-                                   settings.get("cookies_browser"), 260)
-        self._row("network", sec, "Use logins from", self.cookies,
-                  "Instagram, Facebook and age-restricted videos need a login. Log in to the site in Firefox "
-                  "once, then pick it here. If reading logins fails, Toolkit tries again without them",
-                  "cookies browser instagram facebook age restricted account sign in")
-        cf = QHBoxLayout()
-        cf.setSpacing(8)
+        v = self._card("network", "Use logins from", "Instagram, Facebook and age-restricted videos need a login. "
+                       "Log in to the site in Firefox once, then pick it here. If reading logins fails, Toolkit "
+                       "tries again without them.", "cookies browser instagram facebook age restricted account sign in")
+        self.cookies = self._chips("cookies_browser", [("none", "Don't use (best for YouTube)"),
+                                                       ("firefox", "Firefox (recommended)"), ("edge", "Microsoft Edge"),
+                                                       ("chrome", "Google Chrome"), ("brave", "Brave"),
+                                                       ("file", "cookies.txt file")])
+        v.addWidget(self.cookies)
+        v.addWidget(self._note("Close Edge before downloading. Chrome often blocks reading its logins."))
+        row = QHBoxLayout()
+        row.setSpacing(8)
         self.cookie_file = QLineEdit(settings.get("cookies_file"))
-        self.cookie_file.setPlaceholderText("Path to cookies.txt")
+        self.cookie_file.setPlaceholderText("Path to cookies.txt (only used with “cookies.txt file”)")
+        self.cookie_file.editingFinished.connect(lambda: settings.set("cookies_file", self.cookie_file.text().strip()))
         cfb = QPushButton("Browse…")
         cfb.clicked.connect(self._browse_cookies)
-        cf.addWidget(self.cookie_file, 1)
-        cf.addWidget(cfb)
-        holder = QWidget()
-        holder.setLayout(cf)
-        self._row("network", sec, "cookies.txt file", None, "Only used when “cookies.txt file” is picked above",
-                  "cookies file browse", below=holder)
-
-        sec = self._section("network", "Network")
-        self.certs = self._switch(settings.get("windows_certs"))
-        self._row("network", sec, "Use Windows certificates", self.certs,
-                  "Fixes connection errors behind school or work web filters",
-                  "ssl certificate proxy filter firewall https error")
+        row.addWidget(self.cookie_file, 1)
+        row.addWidget(cfb)
+        v.addLayout(row)
+        self._card("network", "Use Windows certificates", "Fixes connection errors behind school or work web "
+                   "filters.", "ssl certificate proxy filter firewall https error", right=self._switch("windows_certs"))
 
     def _build_tools(self) -> None:
-        sec = self._section("tools", "Download engine")
-        self.ver = QLabel("Checking versions…")
-        self.ver.setProperty("muted", True)
-        self.ver.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.upd = QPushButton("Update")
         self.upd.clicked.connect(self._update)
-        r = self._row("tools", sec, "yt-dlp, ffmpeg and deno", self.upd,
-                      "Sites change often. If downloads start failing, update first",
-                      "yt-dlp ffmpeg deno engine version update fix broken", below=self.ver)
+        v = self._card("tools", "Download engine", "yt-dlp, ffmpeg and deno. Sites change often, so if downloads "
+                       "start failing, update first.", "yt-dlp ffmpeg deno engine version update fix broken",
+                       right=self.upd)
+        self.ver = QLabel("Checking versions…")
+        self.ver.setProperty("faint", True)
+        self.ver.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        v.addWidget(self.ver)
         rep = QPushButton("Repair…")
         rep.clicked.connect(self._repair)
         rep.setEnabled(IS_WIN)
-        self._row("tools", sec, "Install or repair the tools", rep, "Downloads them again from scratch",
-                  "reinstall fix missing")
-
-        sec = self._section("tools", "Storage")
-        self.cache_lbl = QLabel()
+        self._card("tools", "Install or repair the tools", "Downloads them again from scratch.",
+                   "reinstall fix missing", right=rep)
         cc = QPushButton("Clear")
         cc.clicked.connect(self._clear_cache)
-        self._row("tools", sec, "Cached downloads", cc, "Kept so you can trim a download again without "
-                  "re-downloading it", "cache space disk storage clear delete temp", below=self.cache_lbl)
-        self.cache_lbl.setProperty("muted", True)
+        v = self._card("tools", "Cached downloads", "Kept so you can trim a download again without "
+                       "downloading it again.", "cache space disk storage clear delete temp", right=cc)
+        self.cache_lbl = QLabel()
+        self.cache_lbl.setProperty("faint", True)
+        v.addWidget(self.cache_lbl)
 
     def _build_updates(self) -> None:
-        sec = self._section("updates", "Version")
-        card = QWidget()
-        v = QVBoxLayout(card)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(8)
-        self.upd_title = QLabel(f"{APP_NAME} {__version__}")
-        self.upd_title.setStyleSheet("font-size: 12pt; font-weight: 600;")
+        self.upd_btn = QPushButton("Check for updates")
+        self.upd_btn.setObjectName("primary")
+        self.upd_btn.setMinimumWidth(180)
+        self.upd_btn.clicked.connect(self._update_clicked)
+        v = self._card("updates", f"{APP_NAME} {__version__}", "", "update upgrade new version check install restart "
+                       "now download latest release", right=self.upd_btn)
         self.upd_lbl = QLabel("")
         self.upd_lbl.setWordWrap(True)
         self.upd_lbl.setProperty("muted", True)
@@ -378,65 +362,64 @@ class SettingsDialog(QDialog):
         self.upd_bar.setRange(0, 1000)
         self.upd_bar.setTextVisible(False)
         self.upd_bar.hide()
-        self.upd_notes = QLabel("")
-        self.upd_notes.setWordWrap(True)
-        self.upd_notes.setProperty("faint", True)
+        self.upd_notes = self._note("")
         self.upd_notes.hide()
-        for w in (self.upd_title, self.upd_lbl, self.upd_bar, self.upd_notes):
+        for w in (self.upd_lbl, self.upd_bar, self.upd_notes):
             v.addWidget(w)
-        self.upd_btn = QPushButton("Check for updates")
-        self.upd_btn.setObjectName("primary")
-        self.upd_btn.setMinimumWidth(170)
-        self.upd_btn.clicked.connect(self._update_clicked)
-        self._row("updates", sec, "", self.upd_btn, "", "update upgrade new version check install restart now "
-                  "download latest release", lead=card)
+        self._card("updates", "Update automatically", f"Downloads new versions in the background and installs "
+                   f"them when you close {APP_NAME}.", "automatic auto update background check",
+                   right=self._switch("auto_update"))
 
-        sec = self._section("updates", "Options")
-        self.auto_upd = self._switch(settings.get("auto_update"))
-        self._row("updates", sec, "Update automatically", self.auto_upd,
-                  f"Downloads new versions in the background and installs them when you close {APP_NAME}",
-                  "automatic auto update background check")
+    def _build_about(self) -> None:
         src = updater.repo_url()
-        link = QLabel(f'<a href="{src}/releases" style="color: {ACCENT};">See all releases</a>' if src else "")
-        link.setOpenExternalLinks(True)
-        self._row("updates", sec, "Release notes", link, "What changed in each version", "changelog github whats new")
+        v = self._card("about", APP_NAME, f"Version {__version__}. Free media tools for Windows, under the GNU GPL "
+                       "v3 licence.", "about version licence license github")
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        for text, url in (("How to use Toolkit", f"{src}#readme"), ("Release notes", f"{src}/releases"),
+                          ("GitHub page", src)):
+            b = QPushButton(text)
+            b.clicked.connect(lambda _=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+            b.setEnabled(bool(src))
+            row.addWidget(b)
+        row.addStretch(1)
+        v.addLayout(row)
+        self._card("about", "Help mode", "Press F1 (or the ? button) and hover over anything to see what it does.",
+                   "help hover tips f1")
 
-    # ------------------------------------------------------------------ search and pages
-    def _show_page(self, key: str) -> None:
-        self.tabs[key].setChecked(True)
-        self.stack.setCurrentWidget(self._scrolls[key])
-        self._current = key
+    # ------------------------------------------------------------------ navigation and search
+    def _on_nav(self, row: int) -> None:
+        if row < 0:
+            return
+        key = self.nav.item(row).data(Qt.UserRole)
+        self.stack.setCurrentWidget(self._page_widgets[key])
+        self._page_widgets[key].verticalScrollBar().setValue(0)
         if key == "updates" and not self._checked_once and self._state()[0] == "idle":
             self._checked_once = True
             self._check_updates()
 
     def _filter(self, text: str) -> None:
-        q = text.strip().lower()
-        words = q.split()
+        words = text.strip().lower().split()
         hits: dict[str, int] = {}
-        for page, row, hay in self._rows:
+        for page, card, hay in self._cards:
             ok = all(w in hay for w in words)
-            row.setVisible(ok)
+            card.setVisible(ok)
             hits[page] = hits.get(page, 0) + ok
-        for _page, box, rows in self._sections:
-            vis = [r for r in rows if not r.isHidden()]
-            box.setVisible(bool(vis))
-            for i, r in enumerate(vis):          # no line above the first visible row
-                if r.property("first") != (i == 0):
-                    r.setProperty("first", i == 0)
-                    r.style().unpolish(r)
-                    r.style().polish(r)
         first = None
-        for key, b in self.tabs.items():
+        for i in range(self.nav.count()):
+            key = self.nav.item(i).data(Qt.UserRole)
             show = not words or hits.get(key, 0) > 0
-            b.setVisible(show)
+            self.nav.item(i).setHidden(not show)
             if show and first is None:
-                first = key
-        any_hit = first is not None
-        self.stack.setVisible(any_hit)
-        self.no_match.setVisible(not any_hit)
-        if any_hit and self.tabs[self._current].isHidden():
-            self._show_page(first)
+                first = i
+        if first is None:
+            self.stack.setCurrentWidget(self.no_match)
+            return
+        cur = self.nav.currentRow()
+        if cur < 0 or self.nav.item(cur).isHidden():
+            self.nav.setCurrentRow(first)
+        else:
+            self._on_nav(cur)
 
     # ------------------------------------------------------------------ updates
     def _state(self):
@@ -481,7 +464,7 @@ class SettingsDialog(QDialog):
             btn.setText("Checking…")
             btn.setEnabled(False)
         elif st == "current":
-            lbl.setText(f"You're up to date. {APP_NAME} {__version__} is the newest version.")
+            lbl.setText(f"You're up to date. {__version__} is the newest version.")
             btn.setText("Check for updates")
             btn.setEnabled(True)
         elif st == "error":
@@ -496,7 +479,6 @@ class SettingsDialog(QDialog):
     def _update_clicked(self) -> None:
         st, val = self._state()
         if st == "ready":
-            self._save(close=False)
             self.accept()
             QTimer.singleShot(0, self.hub.restart_to_update)
         elif st == "available":
@@ -522,6 +504,11 @@ class SettingsDialog(QDialog):
         submit(self.pool, lambda tok: updater.check(), on_done=done, on_error=err, parent=self)
 
     # ------------------------------------------------------------------ other actions
+    def _save_mode(self, mode, store: bool = True) -> None:
+        if store:
+            settings.set("save_mode", mode)
+        self.folder.setEnabled(mode == "fixed")
+
     def _load_versions(self) -> None:
         submit(self.pool, lambda tok: tools.versions(), on_done=self._show_versions,
                on_error=lambda m: self.ver.setText(m), parent=self)
@@ -541,13 +528,17 @@ class SettingsDialog(QDialog):
         d = QFileDialog.getExistingDirectory(self, "Choose save folder", self.folder.text())
         if d:
             self.folder.setText(d)
-            self.save_mode.setCurrentIndex(self.save_mode.findData("fixed"))
+            settings.set("output_dir", d)
+            self.save_mode.set_value("fixed")
+            self._save_mode("fixed")
 
     def _browse_cookies(self) -> None:
         f, _ = QFileDialog.getOpenFileName(self, "Choose cookies.txt", "", "Cookies (*.txt);;All files (*)")
         if f:
             self.cookie_file.setText(f)
-            self.cookies.setCurrentIndex(self.cookies.findData("file"))
+            settings.set("cookies_file", f)
+            self.cookies.set_value("file")
+            settings.set("cookies_browser", "file")
 
     def _update(self) -> None:
         self.upd.setEnabled(False)
@@ -570,30 +561,9 @@ class SettingsDialog(QDialog):
         SetupDialog(self, force=True).exec()
         self._load_versions()
 
-    def _save(self, close: bool = True) -> None:
-        settings.set("save_mode", self.save_mode.currentData())
-        settings.set("output_dir", self.folder.text().strip())
-        settings.set("open_folder_when_done", self.open_done.isChecked())
-        settings.set("default_format", self.def_fmt.currentData())
-        settings.set("normalize", self.def_norm.isChecked())
-        settings.set("loudness_target", self.target.currentData())
-        settings.set("auto_start", self.auto.isChecked())
-        settings.set("video_crf", self.crf.value())
-        settings.set("video_preset", self.preset.currentData())
-        if self.hw.isEnabled():
-            settings.set("hw_encode", self.hw.isChecked())
-        settings.set("ui_scale", self.scale.currentData())
-        settings.set("mp3_bitrate", self.mp3.currentData())
-        settings.set("wav_rate", self.wav.currentData())
-        settings.set("concurrency", self.conc.currentData())
-        settings.set("cookies_browser", self.cookies.currentData())
-        settings.set("cookies_file", self.cookie_file.text().strip())
-        settings.set("windows_certs", self.certs.isChecked())
-        settings.set("auto_update", self.auto_upd.isChecked())
-        if close:
-            self.accept()
-
     def done(self, r: int) -> None:
+        settings.set("output_dir", self.folder.text().strip())        # in case it was typed and not left
+        settings.set("cookies_file", self.cookie_file.text().strip())
         self._poll.stop()
         super().done(r)
 

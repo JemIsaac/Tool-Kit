@@ -111,13 +111,14 @@ If you drop files onto the home screen, Toolkit asks what you'd like to do with 
 - Fast split cuts without re-encoding. It's instant, but the cuts land on the nearest keyframe.
 
 ## Settings (⚙, Ctrl+,)
-Settings has a page for each area down the left, and a **search box** above them: type a word like "folder", "gpu" or "update" to see just the matching settings.
+Pages are listed down the left, with a **search box** above them: type a word like "folder", "gpu" or "update" to see just the matching settings. Changes save as soon as you make them. Scrolling only moves the page, so you can't change a setting by accident.
 - **General:** where files are saved (or ask each time), opening the folder when done, interface size.
 - **Downloads:** default format, starting straight away, downloads at once, evening out the volume.
-- **Quality:** video quality and speed, the graphics-card option, MP3 bitrate, WAV sample rate.
+- **Video & audio quality:** video quality and speed, the graphics-card option, MP3 bitrate, WAV sample rate.
 - **Logins & network:** Instagram and Facebook need you to be logged in (Firefox is the most reliable choice). Keep **Use Windows certificates** on behind a school or work web filter.
 - **Tools & storage:** update yt-dlp and ffmpeg if a site stops working, repair the tools, clear cached downloads.
 - **Updates:** checks GitHub when you open it. If there's a new version, click **Update now**: it downloads with a progress bar, then click **Restart and update** to install it straight away. You can also turn automatic updates off here.
+- **About & help:** the version, the guide, release notes and the GitHub page.
 
 ## Troubleshooting
 - **A website stopped working:** Settings › Tools & storage › Update.
