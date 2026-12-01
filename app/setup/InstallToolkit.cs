@@ -280,8 +280,7 @@ class InstallerForm : Form
                     if (n.EndsWith(".exe") && (n.Contains("install") || n.Contains("setup")))
                     {
                         entry.ExtractToFile(setupPath, true);
-                        File.Delete(zipPath);
-                        return null;
+                        return null;          // the zip is still open here; Cleanup() removes it afterwards
                     }
                 }
             }
